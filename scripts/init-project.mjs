@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { delivery, providers } from "./delivery.mjs";
 import { planStack, profiles } from "./profiles.mjs";
 import path from "node:path";
 import readline from "node:readline/promises";
@@ -21,6 +22,7 @@ const TARGET_FILES = [
   "LICENSE",
   "docs/RUNBOOK.md",
   "docs/TECH-STACK.md",
+  "docs/DEPLOYMENT.md",
   "docs/planning/BACKLOG.md",
   "kit.config.json",
   ".github/ISSUE_TEMPLATE/config.yml",
@@ -104,12 +106,17 @@ export function runInitProject(options = {}) {
   const dryRun = Boolean(options.dryRun);
   const year = date.slice(0, 4);
   let plan;
+  const deliveryFlags = ["release", "platforms", "provider", "deploy", "environment", "rollback"];
+  if (!options.stack && deliveryFlags.some(key => options[key] !== undefined)) {
+    return { exitCode: 2, logs: [], errors: ["Konfigurasi CI/CD memerlukan --stack."] };
+  }
   if (options.stack !== undefined || options.tech !== undefined || options.confirmPlan) {
     if (!options.stack || !options.description?.trim() || (!options.confirmPlan && !dryRun)) {
       return { exitCode: 2, logs: [], errors: ["Gunakan --description dan --stack. Setelah diskusi, sertakan --confirm-plan atau tinjau dengan --dry-run."] };
     }
     try {
       plan = planStack(rootDir, options.stack, description, options.tech);
+      plan.delivery = delivery(options);
     } catch (error) {
       return { exitCode: 2, logs: [], errors: [error.message] };
     }
@@ -136,7 +143,15 @@ export function runInitProject(options = {}) {
     const original = fs.readFileSync(absPath, "utf8");
     let next = original;
 
-    if (relPath === "docs/TECH-STACK.md") {
+    if (relPath === "docs/DEPLOYMENT.md" && plan) {
+      const { release, deploy } = plan.delivery;
+      next = original.replace(/<!-- delivery:start -->[\s\S]*?<!-- delivery:end -->/, [
+        "- Rilis — " + (options.release ?? "off") + " pada " + release.branch,
+        "- Platform — " + release.platforms.join(", "),
+        "- Deploy — " + (deploy.enabled ? deploy.provider + " / " + deploy.environment + (deploy.requireApproval ? " (manual)" : " (otomatis)") : "nonaktif"),
+        "- Rollback — " + (deploy.autoRollback ? "otomatis" : "manual"),
+      ].join("\n"));
+    } else if (relPath === "docs/TECH-STACK.md") {
       next = plan?.template ?? original;
     } else if (relPath === "STATUS.md") {
       next = original.replace(
@@ -172,7 +187,10 @@ Lengkapi PRD dan jalankan \`npm run verify\`.`,
         cfg.project = cfg.project ?? {};
         cfg.project.name = name;
         cfg.project.slug = slug;
-        if (plan) cfg.project.stack = plan.selected;
+        if (plan) {
+          cfg.project.stack = plan.selected;
+          Object.assign(cfg, plan.delivery);
+        }
         if (repoUrl) cfg.project.repositoryUrl = repoUrl;
         next = `${JSON.stringify(cfg, null, detectIndent(original))}\n`;
       } catch (error) {
@@ -319,6 +337,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
   }
   const modeLabel = dryRun ? "[dry-run] Akan memperbarui" : "Berhasil memperbarui";
   logs.push(`${modeLabel} ${updatedFiles.length} file: ${updatedFiles.join(", ")}`);
+  if (plan) logs.push("CI/CD " + JSON.stringify(plan.delivery));
   logs.push("Langkah berikutnya: jalankan `npm run kit:check` dan `npm run kit:check:strict`.");
 
   return { exitCode: 0, logs, errors: [], updatedFiles };
@@ -336,6 +355,12 @@ function parseCliArgs(argv) {
     ["--name", "name"],
     ["--stack", "stack"],
     ["--tech", "tech"],
+    ["--release", "release"],
+    ["--platforms", "platforms"],
+    ["--provider", "provider"],
+    ["--deploy", "deploy"],
+    ["--environment", "environment"],
+    ["--rollback", "rollback"],
     ["--slug", "slug"],
     ["--description", "description"],
     ["--repo", "repo"],
@@ -379,6 +404,12 @@ function printHelp() {
 Opsi:
   --stack <profil,...>        ${Object.keys(profiles).join(", ")}
   --tech <teks>               Pilihan teknologi, versi dan batasan
+  --release <mode>            off, manual, draft, publish
+  --platforms <daftar>        linux,windows,macos
+  --provider <nama>           ${providers.join(", ")}
+  --deploy <mode>             off, manual, auto
+  --environment <target>      staging atau production
+  --rollback <mode>           manual atau auto
   --confirm-plan              Terapkan profil yang telah disepakati
   --name <nama>               Nama proyek (wajib pada mode non-interaktif)
   --slug <slug>               Slug paket (default: turunan --name)
@@ -425,6 +456,19 @@ async function promptMissingOptions(opts) {
       value => value.split(",").every(key => Object.hasOwn(profiles, key.trim())),
     );
     opts.tech ||= await ask("Tech stack, database, target deploy, dan batasan");
+    const select = (label, values, fallback) => required(label + " (" + values.join("/") + ")", v => values.includes(v), fallback);
+    opts.release ||= await select("GitHub Release", ["off", "manual", "draft", "publish"], "off");
+    if (opts.release !== "off") {
+      opts.platforms ||= await ask("Platform artefak (linux,windows,macos)", "linux");
+      opts.provider ||= await select("Target deploy", providers, "none");
+      if (opts.provider !== "none") {
+        opts.deploy ||= await select("Deploy", ["manual", "auto", "off"], "manual");
+        if (opts.deploy !== "off") {
+          opts.environment ||= await select("Environment", ["staging", "production"], "production");
+          opts.rollback ||= await select("Rollback", ["manual", "auto"], "manual");
+        }
+      }
+    }
     if (!opts.repo) {
       opts.repo = (await ask("URL repositori (opsional)")) || undefined;
     }
@@ -435,6 +479,7 @@ async function promptMissingOptions(opts) {
       opts.copyrightHolder = (await ask("Pemegang hak cipta LICENSE (opsional)")) || undefined;
     }
     console.log([opts.name, opts.description, opts.stack, opts.tech].join(" | "));
+    console.log(JSON.stringify(delivery(opts), null, 2));
     if (!opts.dryRun && !opts.confirmPlan) {
       const preview = runInitProject({ ...opts, dryRun: true });
       if (preview.exitCode) throw new Error(preview.errors.join("\n"));

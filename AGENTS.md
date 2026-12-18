@@ -4,8 +4,9 @@
 ## Diskusi pertama untuk proyek turunan
 
 1. Sebelum inisialisasi, tanyakan proyek tentang apa, siapa penggunanya, fitur utama, batasan, dan kriteria sukses. Gali pilihan tech stack, runtime, database, hosting, serta kebutuhan tes. Jangan ulangi informasi yang sudah diberikan.
-2. Diskusikan pilihan dan konsekuensinya. Rangkum keputusan, struktur folder, perintah, dan dampak reset changelog. Tampilkan pratinjau sesuai [panduan profil](docs/STACK-PROFILES.md). Tunggu persetujuan eksplisit pengguna.
-3. Setelah disetujui jalankan inisialisasi dengan profil dan `--confirm-plan`. Hanya blok pertanyaan ini yang dihapus otomatis dari instruksi. Lengkapi PRD, DESIGN, AGENTS, strategi tes dan STATUS berdasarkan hasil diskusi. Verifikasi sebelum menyerahkan.
+2. Sebelum konfirmasi, diskusikan mode rilis, platform, Docker, target deploy per modul, staging/production, persetujuan, backup, health check, dan rollback. Catat di [DEPLOYMENT.md](docs/DEPLOYMENT.md). Terapkan pilihan melalui kit:init. Jangan mengaktifkan publikasi atau deploy tanpa keputusan pengguna.
+3. Diskusikan pilihan dan konsekuensinya. Rangkum keputusan, struktur folder, perintah, dan dampak reset changelog. Tampilkan pratinjau sesuai [panduan profil](docs/STACK-PROFILES.md). Tunggu persetujuan eksplisit pengguna.
+4. Setelah disetujui jalankan inisialisasi dengan profil dan `--confirm-plan`. Hanya blok pertanyaan ini yang dihapus otomatis dari instruksi. Lengkapi PRD, DESIGN, AGENTS, strategi tes dan STATUS berdasarkan hasil diskusi. Verifikasi sebelum menyerahkan.
 <!-- onboarding:end -->
 
 ## Tujuan proyek
@@ -28,6 +29,7 @@ npm run kit:setup          # buat environment lokal dan aktifkan hook di repo Gi
 npm run hooks:install      # aktifkan auto-version setelah clone atau git init
 git commit -m "fix: ringkasan"  # hanya bila pengguna meminta commit, hook membaca -m
 npm run kit:env            # periksa isian wajib tanpa mencetak nilai
+npm run kit:ci             # validasi kebijakan CI/CD tanpa publikasi
 npm run kit:docs           # periksa template, tautan lokal dan skrip npm
 npm run kit:update -- ../Projectkit  # pratinjau pembaruan proyek turunan
 npm run release:prepare -- patch --dry-run  # pratinjau pembaruan changelog dan manifest
@@ -47,6 +49,8 @@ Tambahkan perintah `install`, `dev`, `lint`, `typecheck`, `test`, `test (single 
 Untuk monorepo atau modul dengan konvensi khusus, tempatkan `AGENTS.md` tambahan di subdirektori terkait; instruksi terdekat dengan file yang diubah berlaku lebih dulu.
 
 ## Sumber kebenaran
+
+- [Versioning](docs/VERSIONING.md) dan [Deployment](docs/DEPLOYMENT.md) menjelaskan rilis, persetujuan, target, pemeriksaan kesehatan, serta pemulihan.
 
 - [STATUS.md](STATUS.md) di root mencatat pekerjaan aktif dan hasil terakhir. Baca sebelum memulai atau melanjutkan tugas.
 

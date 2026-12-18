@@ -5,6 +5,9 @@ import { fileURLToPath } from "node:url";
 
 const managed = [
   "scripts/init-project.mjs",
+  "scripts/delivery.mjs",
+  "scripts/pipeline.mjs",
+  "scripts/__tests__/pipeline.test.mjs",
   "scripts/auto-version.mjs",
   "scripts/commit-message.mjs",
   "scripts/__tests__/auto-version.test.mjs",

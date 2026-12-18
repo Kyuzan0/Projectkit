@@ -28,6 +28,16 @@ npm run verify
 
 Jalankan baris kedua hanya setelah disetujui. Tambahkan `--no-reset-changelog` jika riwayat harus dipertahankan. Mode interaktif tanpa argumen meminta konfirmasi. CLI lama tanpa profil tetap tersedia untuk penggantian metadata dan tidak menghapus pertanyaan. Setelah konfirmasi, tinjau docs/TECH-STACK.md, AGENTS.md dan STATUS.md. Ubah keputusan lanjutan secara manual.
 
+## Pilih CI/CD
+
+Diskusikan [kebijakan rilis](VERSIONING.md) serta [target dan pemulihan](DEPLOYMENT.md). Contoh pratinjau monorepo web dan API:
+
+```bash
+npm run kit:init -- --name Portal --description "Portal anggota" --stack monorepo --release draft --platforms linux --provider monorepo --deploy manual --environment staging --rollback manual --dry-run
+```
+
+Untuk distribusi desktop gunakan `--platforms linux,windows,macos` dengan `--provider none`. Opsi tanpa konfigurasi memakai `--release off`. Tinjau pilihan sebelum mengganti `--dry-run` dengan `--confirm-plan`.
+
 ## Environment dan dokumentasi
 
 Di root Git, `npm run kit:setup` juga mengaktifkan [versi otomatis](../CONTRIBUTING.md#versi-otomatis-saat-commit). Jika Git baru diinisialisasi kemudian, jalankan `npm run hooks:install`. Sertakan direktori tersembunyi `.githooks` saat menyalin template.

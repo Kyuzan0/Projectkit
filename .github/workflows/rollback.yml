@@ -1,0 +1,17 @@
+name: Rollback
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Previously verified release tag
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  recover:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      tag: ${{ inputs.tag }}
+      rollback: true

@@ -2,6 +2,9 @@
 node_modules/
 
 # Build and test output
+.kit-release/
+.kit-download/
+.kit-previous/
 build/
 coverage/
 dist/

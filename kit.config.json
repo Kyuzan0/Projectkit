@@ -1,5 +1,24 @@
 {
   "version": 1,
+  "release": {
+    "enabled": false,
+    "branch": "main",
+    "autoTag": true,
+    "autoRelease": false,
+    "draft": false,
+    "platforms": [
+      "linux"
+    ],
+    "artifactDir": "dist"
+  },
+  "deploy": {
+    "enabled": false,
+    "provider": "none",
+    "environment": "production",
+    "requireApproval": true,
+    "healthCheck": true,
+    "autoRollback": false
+  },
   "project": {
     "name": "{{PROJECT_NAME}}",
     "slug": "projectkit",
@@ -22,6 +41,13 @@
       "SECURITY.md",
       "LICENSE",
       "docs/RELEASE-CHECKLIST.md",
+      "docs/DEPLOYMENT.md",
+      "docs/VERSIONING.md",
+      ".github/workflows/project-health.yml",
+      ".github/workflows/dependency-review.yml",
+      ".github/workflows/release.yml",
+      ".github/workflows/deploy.yml",
+      ".github/workflows/rollback.yml",
       "docs/adr/README.md",
       "docs/adr/0000-template.md",
       "docs/planning/README.md",

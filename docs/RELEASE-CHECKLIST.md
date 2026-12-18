@@ -43,6 +43,8 @@ Jika proses penulisan dihentikan paksa dan file `.projectkit-version.lock` terti
 
 ## Deploy
 
+Ikuti [workflow rilis](VERSIONING.md) dan [prosedur deploy serta rollback](DEPLOYMENT.md).
+
 - [ ] Backup/snapshot tersedia bila diperlukan.
 - [ ] Migrasi dijalankan dalam urutan aman.
 - [ ] Feature flag/canary/batch rollout digunakan sesuai risiko.

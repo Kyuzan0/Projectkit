@@ -5,12 +5,14 @@ Diperbarui 2026-12-19 · **Selesai**
 
 ## Rencana
 
-Evaluasi alur auto-bump, GitHub Release, dan deploy dengan referensi Nexora.
+Terapkan CI/CD untuk proyek turunan dan uji pada salinan lokal tanpa publikasi.
 
 ## Progres
 
 - [x] Kajian workflow Nexora dan ProjectKit selesai. Rekomendasi: pakai versi kanonikal saat push main, verifikasi tag, bangun artefak sebelum publikasi, dan pisahkan deploy berdasarkan target aplikasi.
-- [ ] Implementasi workflow rilis dan deploy belum dimulai. Target hosting dan kebijakan publikasi belum ditetapkan.
+- [x] Integrasikan kebijakan rilis, deploy, dan rollback ke kit:init.
+- [x] Tambahkan workflow dan dokumentasi sesuai profil aplikasi. Tes lokal manifest, deploy, rollback dan checksum lulus.
+- [x] Uji di salinan dengan target lokal, tanpa publikasi eksternal.
 
 - [x] Uji sumber pesan pre-commit. Proses Git induk menyediakan argumen -m di Windows.
 - [x] Enam commit Git biasa di salinan Windows menghasilkan versi yang diharapkan dan index bersih.
@@ -34,9 +36,14 @@ Evaluasi alur auto-bump, GitHub Release, dan deploy dengan referensi Nexora.
 
 ## Kendala
 
-Deteksi langsung berlaku untuk -m dan --message. Editor, -F, atau metadata proses yang tidak bisa diakses memakai patch dengan peringatan. Jalur Linux belum diuji di mesin Windows ini.
+Workflow baru belum dijalankan di GitHub atau hosting eksternal. Runner lintas OS, izin publikasi, reviewer environment dan kredensial provider memerlukan validasi pada proyek turunan. Publikasi serta deploy template dinonaktifkan.
 
 ## Verifikasi
+
+- `npm run verify` lulus di root dan dua salinan (24/24). Lima workflow lolos actionlint 1.7.7 dan 14 blok perintah lolos bash -n. `git diff --check` lulus.
+- Salinan ekstensi — inisialisasi noninteraktif, matriks Linux/Windows/macOS, manifest release.json, arsip sumber dan checksum diverifikasi secara lokal. Tidak ada publikasi eksternal atau penulisan ke hosting.
+
+- Kit interaktif di salinan monorepo menghasilkan konfigurasi draft, staging manual, dan matriks Linux/Windows. Verifikasi salinan lulus 24/24. Health check lokal v0.2.0 sengaja dibuat gagal. Simulasi pemulihan memakai arsip v0.1.1, diikuti health check yang lulus. Tag duplikat dilewati.
 
 - Kajian lokal membaca workflow CI dan release Nexora serta project-health ProjectKit. `npm run verify` lulus (21/21) dan `git diff --check` lulus. Tidak ada workflow yang dipicu, tag dibuat, atau aplikasi di-deploy.
 
@@ -56,5 +63,5 @@ Tes pembaruan mencakup pratinjau, penerapan dan penolakan saat ada modifikasi lo
 
 ## Langkah berikutnya
 
-Tentukan apakah rilis default berupa draft atau publikasi otomatis. Pilih tujuan deploy dan pemeriksaan kesehatan saat inisialisasi tiap aplikasi.
+Saat membuat proyek turunan, siapkan [adaptor deploy](docs/DEPLOYMENT.md), aktifkan proteksi environment, lalu uji build manual dan staging sebelum publikasi produksi.
 <!-- /projectkit:initial-status -->

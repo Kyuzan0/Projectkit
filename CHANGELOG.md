@@ -8,6 +8,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-18
+
+### Added
+
+- Konfigurasi CI/CD melalui `kit:init`, review dependency, verifikasi push dan PR, rilis draft atau publik dengan matriks platform, checksum, deploy dan rollback berbasis GitHub Environments.
+
 ## [0.1.2] - 2026-12-18
 
 ### Added
@@ -60,7 +66,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
 
 [unreleased]: {{REPO_URL}}/compare/v0.1.0...HEAD
 [0.1.0]: {{REPO_URL}}/releases/tag/v0.1.0
-[unreleased]: {{REPO_URL}}/compare/v0.1.2...HEAD
+[unreleased]: {{REPO_URL}}/compare/v0.1.3...HEAD
+[0.1.3]: {{REPO_URL}}/compare/v0.1.2...v0.1.3
 [0.1.2]: {{REPO_URL}}/compare/v0.1.1...v0.1.2
 
 

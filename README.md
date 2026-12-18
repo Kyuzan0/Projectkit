@@ -69,6 +69,7 @@ See [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) for Semantic Versioni
 | [docs/adr/README.md](docs/adr/README.md) | ADR index and [0000-template.md](docs/adr/0000-template.md) for Architecture Decision Records |
 | [docs/planning/README.md](docs/planning/README.md) | Optional Product Backlog ([BACKLOG.md](docs/planning/BACKLOG.md)) & Sprint Backlog ([sprints/00-template.md](docs/planning/sprints/00-template.md)) workflow |
 | [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) | Pre-, during-, and post-release checklist (canonical release & SemVer workflow) |
+| [Versioning](docs/VERSIONING.md) and [Deployment](docs/DEPLOYMENT.md) | Set up GitHub Releases, platform builds, approvals, health checks and rollback. Publishing and deployment start disabled. |
 | [docs/RUNBOOK.md](docs/RUNBOOK.md) | Service operations guide, incident handling, and recovery procedures |
 | [docs/assets/](docs/assets/logo.svg) | Visual assets: hero banner, logo, and SVG architecture/workflow diagrams |
 

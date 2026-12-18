@@ -1,0 +1,102 @@
+name: Deploy
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      automatic:
+        type: boolean
+        default: false
+      rollback:
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        type: string
+        description: Published release tag
+        required: true
+
+permissions:
+  contents: read
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main' || (inputs.automatic && startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      environment: ${{ steps.target.outputs.environment }}
+      recover: ${{ steps.target.outputs.autoRollback }}
+      sha: ${{ steps.target.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - id: target
+        env:
+          TAG: ${{ inputs.tag }}
+          AUTOMATIC: ${{ inputs.automatic }}
+          ACTION: ${{ inputs.rollback && 'rollback' || 'deploy' }}
+        run: |
+          node scripts/pipeline.mjs target
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  apply:
+    needs: plan
+    environment: ${{ needs.plan.outputs.environment }}
+    concurrency:
+      group: delivery-${{ needs.plan.outputs.environment }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - if: hashFiles('package-lock.json') != ''
+        run: npm ci
+      - name: Download published assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          PREVIOUS: ${{ vars.ROLLBACK_TAG }}
+          RECOVER: ${{ needs.plan.outputs.recover }}
+        run: |
+          set -euo pipefail
+          fetch_asset() {
+            local tag="$1" dest="$2"
+            [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]
+            [[ "$(gh release view "$tag" --json isDraft --jq .isDraft)" == false ]]
+            gh release download "$tag" --dir "$dest" -p "project-$tag-linux.tar.gz" -p SHA256SUMS -p release.json
+            TAG="$tag" DIR="$dest" node scripts/pipeline.mjs asset
+          }
+          fetch_asset "$TAG" .kit-download
+          if [[ "$RECOVER" == true ]]; then
+            [[ "$PREVIOUS" != "$TAG" ]]
+            fetch_asset "$PREVIOUS" .kit-previous
+          fi
+      - name: Deploy and check health
+        id: rollout
+        env:
+          TAG: ${{ inputs.tag }}
+          ACTION: ${{ inputs.rollback && 'rollback' || 'deploy' }}
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+          DEPLOY_TARGET: ${{ vars.DEPLOY_TARGET }}
+        run: node scripts/pipeline.mjs "$ACTION"
+      - name: Recover last known good version
+        if: failure() && steps.rollout.outcome == 'failure' && needs.plan.outputs.recover == 'true'
+        env:
+          TAG: ${{ vars.ROLLBACK_TAG }}
+          DIR: .kit-previous
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+          DEPLOY_TARGET: ${{ vars.DEPLOY_TARGET }}
+        run: node scripts/pipeline.mjs rollback

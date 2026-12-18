@@ -69,6 +69,7 @@ Lihat [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) untuk aturan Semant
 | [docs/adr/README.md](docs/adr/README.md) | Indeks ADR dan [0000-template.md](docs/adr/0000-template.md) untuk rekaman keputusan arsitektur |
 | [docs/planning/README.md](docs/planning/README.md) | Alur kerja Product Backlog ([BACKLOG.md](docs/planning/BACKLOG.md)) & Sprint Backlog ([sprints/00-template.md](docs/planning/sprints/00-template.md)) opsional |
 | [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) | Checklist sebelum, saat, dan setelah rilis (kanon alur rilis & SemVer) |
+| [Versi](docs/VERSIONING.md) dan [deployment](docs/DEPLOYMENT.md) | Pilih rilis GitHub, platform build, persetujuan, pemeriksaan kesehatan dan rollback saat inisialisasi. Publikasi dan deploy awalnya nonaktif. |
 | [docs/RUNBOOK.md](docs/RUNBOOK.md) | Panduan operasional layanan, penanganan insiden, dan pemulihan |
 | [docs/assets/](docs/assets/logo.svg) | Aset visual: banner utama, logo, serta diagram arsitektur dan alur kerja SVG |
 

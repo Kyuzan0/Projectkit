@@ -1,0 +1,165 @@
+name: Release
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [build, draft, publish]
+        default: build
+        required: true
+      bump:
+        type: choice
+        options: [none, patch, minor, major]
+        default: none
+        required: true
+
+permissions:
+  contents: read
+concurrency:
+  group: projectkit-release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    uses: ./.github/workflows/project-health.yml
+  prepare:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.plan.outputs.sha }}
+      tag: ${{ steps.plan.outputs.tag }}
+      build: ${{ steps.plan.outputs.build }}
+      publish: ${{ steps.plan.outputs.publish }}
+      draft: ${{ steps.plan.outputs.draft }}
+      deploy: ${{ steps.plan.outputs.deploy }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - name: Validate source and prepare manual bump
+        env:
+          BUMP: ${{ inputs.bump || 'none' }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor HEAD origin/main
+          if [[ "$BUMP" != none ]]; then
+            [[ "$GITHUB_REF" == refs/heads/main && "$MODE" != build ]]
+            node -e 'if (!require("./kit.config.json").release.enabled) process.exit(1)'
+            node scripts/pipeline.mjs bump
+            npm run verify
+            git config user.name github-actions[bot]
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add -u -- CHANGELOG.md ':(glob)**/package.json'
+            if [[ -f package-lock.json ]]; then git add -u -- package-lock.json; fi
+            git commit -m "chore(release): v$(npm run --silent version:print)"
+          fi
+      - id: plan
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          node scripts/pipeline.mjs plan
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Push verified manual release commit
+        if: inputs.bump && inputs.bump != 'none'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git push origin HEAD:refs/heads/main
+
+  build:
+    needs: prepare
+    if: needs.prepare.outputs.build == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - if: hashFiles('package-lock.json') != ''
+        run: npm ci
+      - run: npm run build --if-present
+      - run: node scripts/pipeline.mjs bundle
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bundle-${{ matrix.platform }}
+          path: .kit-release/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [prepare, build]
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    outputs:
+      deployed: ${{ steps.release.outputs.ready }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: bundle-*
+          merge-multiple: true
+          path: assets
+      - id: release
+        working-directory: assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+          DRAFT: ${{ needs.prepare.outputs.draft }}
+        run: |
+          set -euo pipefail
+          jq -e --arg tag "$TAG" --arg sha "$SHA" '.tag == $tag and .commit == $sha' release.json
+          for file in *.tar.gz; do
+            [[ "$(sha256sum "$file")" == "$(cat "$file.sha256")" ]]
+          done
+          sha256sum *.tar.gz > SHA256SUMS
+          if gh api "repos/$GH_REPO/git/ref/tags/$TAG" --silent 2>/dev/null; then
+            [[ "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" == "$SHA" ]]
+          else
+            gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$SHA" --silent
+          fi
+          if gh release view "$TAG" --json isDraft > state.json; then
+            if [[ "$(jq -r .isDraft state.json)" != true ]]; then exit 0; fi
+          else
+            gh release create "$TAG" --verify-tag --target "$SHA" --draft --title "$TAG" --notes-file notes.md
+          fi
+          gh release upload "$TAG" *.tar.gz SHA256SUMS release.json --clobber
+          if [[ "$DRAFT" == false ]]; then
+            gh release edit "$TAG" --draft=false
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    needs: [prepare, publish]
+    if: needs.prepare.outputs.deploy == 'true' && needs.publish.outputs.deployed == 'true'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      tag: ${{ needs.prepare.outputs.tag }}
+      automatic: true
