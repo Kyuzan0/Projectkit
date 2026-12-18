@@ -7,6 +7,10 @@ coverage/
 dist/
 out/
 
+# Temporary files for version updates
+.projectkit-version.lock
+.projectkit-version-*/
+
 # Environment and secrets
 .env
 .env.*

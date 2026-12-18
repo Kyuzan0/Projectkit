@@ -2,13 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline/promises";
 import { fileURLToPath } from "node:url";
-import { isValidIsoDate } from "./sync-version.mjs";
+import { isReleaseVersion, isValidIsoDate } from "./sync-version.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const defaultRootDir = path.resolve(scriptDir, "..");
-
-const SEMVER_PATTERN =
-  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*)?$/;
 
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9._-]*$/;
 
@@ -71,7 +68,7 @@ export function runInitProject(options = {}) {
   }
 
   const version = (options.version ?? "0.1.0").trim();
-  if (!SEMVER_PATTERN.test(version)) {
+  if (!isReleaseVersion(version)) {
     return {
       exitCode: 2,
       logs: [],

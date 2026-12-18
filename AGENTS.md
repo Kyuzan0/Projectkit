@@ -7,15 +7,18 @@
 ## Perintah kerja
 
 ```bash
+npm run verify             # pemeriksaan sintaks skrip, unit test, dokumen, secret scan, dan versi
+npm run check:scripts      # periksa sintaks skrip Node.js ProjectKit
 npm run kit:check          # validasi dokumen inti, secret scan dasar, dan sinkronisasi versi
 npm run kit:check:strict   # validasi ketat (gagal jika masih ada placeholder {{...}})
 npm run kit:test           # jalankan unit test skrip project kit
 npm run version:check      # pemeriksaan versi tanpa perubahan file
 npm run version:sync       # sinkronkan versi CHANGELOG.md ke seluruh package.json & lockfile
 npm run kit:init           # inisialisasi boilerplate untuk proyek baru
+npm run release:prepare -- patch --dry-run  # pratinjau pembaruan changelog dan manifest
 ```
 
-Tambahkan perintah `install`, `dev`, `lint`, `typecheck`, `test`, `test (single file)`, `build`, dan `migrate` setelah stack aplikasi dipilih. Jangan mendokumentasikan perintah yang belum tersedia.
+Tambahkan perintah `install`, `dev`, `lint`, `typecheck`, `test`, `test (single file)`, `build`, dan `migrate` setelah stack aplikasi dipilih. Sertakan langkah verifikasi yang berlaku di `npm run verify` agar pemeriksaan lokal dan CI memakai perintah yang sama.
 
 ## Struktur direktori
 
@@ -29,6 +32,8 @@ Tambahkan perintah `install`, `dev`, `lint`, `typecheck`, `test`, `test (single 
 Untuk monorepo atau modul dengan konvensi khusus, tempatkan `AGENTS.md` tambahan di subdirektori terkait; instruksi terdekat dengan file yang diubah berlaku lebih dulu.
 
 ## Sumber kebenaran
+
+- [STATUS.md](STATUS.md) di root mencatat pekerjaan aktif dan hasil terakhir. Baca sebelum memulai atau melanjutkan tugas.
 
 - [PRD.md](PRD.md): tujuan, kebutuhan, prioritas, persona, dan acceptance criteria.
 - [DESIGN.md](DESIGN.md): UX, arsitektur, model data, kontrak API, keamanan arsitektural, dan rollout teknis.
@@ -44,8 +49,12 @@ Baca hanya dokumen yang relevan dengan tugas; jangan memuat seluruh repositori t
 
 ### Selalu (Always)
 
+- Selalu perbarui [STATUS.md](STATUS.md) saat membuat atau mengubah rencana, mencapai tahap penting, menemukan atau mengatasi kendala, dan sebelum menyerahkan hasil. Cantumkan tanggal, tujuan, progres per tugas, sisa pekerjaan, dan langkah berikutnya. Pertahankan tugas lain yang masih aktif.
+- Gunakan status `Direncanakan`, `Berjalan`, `Terhambat`, atau `Selesai` per tugas. Jika ada masalah, segera beri tahu pengguna dan catat dampak, upaya yang sudah dicoba, serta tindakan atau keputusan yang diperlukan tanpa data sensitif.
+- Catat perintah verifikasi dan hasil aktual, termasuk pemeriksaan yang belum dijalankan beserta alasannya. Tandai selesai hanya setelah kriteria penerimaan dan Definition of Done terpenuhi. Tautkan backlog atau issue bila tersedia.
+
 - Ikuti pola kode yang sudah ada sebelum menambah abstraksi atau dependency baru; buat perubahan sekecil mungkin yang tetap mudah diuji.
-- Perbarui tes untuk perilaku yang berubah (termasuk uji negatif/kegagalan untuk perubahan akses atau keamanan) dan jalankan pemeriksaan relevan sebelum selesai.
+- Perbarui tes untuk perilaku yang berubah (termasuk uji negatif/kegagalan untuk perubahan akses atau keamanan) dan jalankan `npm run verify` serta pemeriksaan platform yang relevan sebelum selesai.
 - Catat perubahan signifikan di `## [Unreleased]` pada [CHANGELOG.md](CHANGELOG.md), lalu penuhi seluruh Definition of Done di [CONTRIBUTING.md](CONTRIBUTING.md).
 - Tandai informasi yang belum pasti sebagai `TBD` daripada mengarang requirement, metrik, credential, atau hasil tes.
 

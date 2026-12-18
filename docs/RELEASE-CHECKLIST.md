@@ -12,26 +12,28 @@ Dokumen ini adalah sumber kanonikal prosedur rilis dan aturan Semantic Versionin
 
 ## Menetapkan versi
 
-1. Pindahkan catatan yang akan dirilis dari `## [Unreleased]` ke heading baru tepat di bawahnya (hapus sub-heading kosong):
-
-   ```markdown
-   ## [X.Y.Z] - YYYY-MM-DD
-   ```
-
-2. Pilih kenaikan versi berdasarkan [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html):
-   - `PATCH`: perbaikan bug yang kompatibel ke belakang.
-   - `MINOR`: fitur baru yang kompatibel ke belakang.
-   - `MAJOR`: perubahan yang memutus kompatibilitas (*breaking change*).
-3. Perbarui tautan perbandingan di bagian bawah [CHANGELOG.md](../CHANGELOG.md) (`[unreleased]` dan `[X.Y.Z]`).
-4. Sinkronkan dan verifikasi secara ketat:
+1. Isi `## [Unreleased]` dengan perubahan yang akan dirilis. Pilih `patch` untuk perbaikan kompatibel, `minor` untuk fitur kompatibel, atau `major` untuk perubahan yang memutus kompatibilitas. [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
+2. Jika proyek memakai sinkronisasi versi ProjectKit, pratinjau lalu siapkan rilis.
 
    ```bash
-   npm run version:sync
-   npm run kit:test
+   npm run release:prepare -- patch --dry-run
+   npm run release:prepare -- patch
+   npm run verify
    npm run kit:check:strict
    ```
 
-5. Review diff versi agar tidak ada `package.json` atau `package-lock.json` yang terlewat.
+   Skrip memakai tanggal UTC secara default. Gunakan `--date YYYY-MM-DD` untuk tanggal yang ditentukan dan versi eksplisit seperti `1.2.0-rc.1` untuk kandidat rilis. Untuk mempromosikan prerelease, berikan versi stabil yang dituju secara eksplisit. Target harus lebih tinggi dari entri teratas, termasuk jika entri itu berstatus `[YANKED]`.
+
+3. Tinjau perubahan pada changelog, manifest, lockfile, dan tautan perbandingan. Jalankan pemeriksaan versi tambahan untuk manifest lintas runtime jika ada. Jika sinkronisasi ProjectKit dinonaktifkan, pindahkan catatan ke heading `## [X.Y.Z] - YYYY-MM-DD` dan ikuti prosedur versi stack proyek. [CHANGELOG.md](../CHANGELOG.md)
+
+Jika proses penulisan dihentikan paksa dan file `.projectkit-version.lock` tertinggal, pastikan proses sudah berhenti. Periksa diff serta cadangan `original` di direktori sementara `.projectkit-version-*`. Setelah memulihkan file yang perlu dikembalikan, hapus lock yang tertinggal dan jalankan `npm run version:check`.
+
+## Artefak dan publikasi
+
+- [ ] Jika proyek mendistribusikan paket, buat artefak dari versi yang telah diverifikasi dan uji isi paket atau instalasinya. Gunakan direktori output yang konsisten seperti `build/` untuk artefak dan `SHA256SUMS.txt` bila checksum disediakan.
+- [ ] Tentukan pemilik publikasi, pemicu workflow, dan izin minimum. Pisahkan workflow verifikasi PR dari job yang membuat tag atau memublikasikan paket.
+- [ ] Cocokkan tag, catatan rilis, nama artefak, dan metadata paket dengan versi kanonikal saat publikasi.
+- [ ] Jika proyek mengirim telemetri, uji perilaku saat pengiriman dinonaktifkan dan pastikan catatan rilis mencerminkan perubahan pengumpulan data.
 
 ## Deploy
 
@@ -46,5 +48,4 @@ Dokumen ini adalah sumber kanonikal prosedur rilis dan aturan Semantic Versionin
 - [ ] Smoke test alur kritis lulus.
 - [ ] Metrik teknis dan produk berada dalam guardrail.
 - [ ] Dokumentasi pengguna, [RUNBOOK.md](RUNBOOK.md), dan status page diperbarui.
-- [ ] Tag Git (`vX.Y.Z`) dan release note dibuat dari [CHANGELOG.md](../CHANGELOG.md).
 - [ ] Follow-up dan debt yang ditemukan dicatat dengan pemilik nyata atau `TBD`.

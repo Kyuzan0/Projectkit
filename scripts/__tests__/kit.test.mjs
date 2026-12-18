@@ -7,6 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { runInitProject } from "../init-project.mjs";
+import { runPrepareRelease } from "../prepare-release.mjs";
 import {
   compareSemver,
   isValidIsoDate,
@@ -531,6 +532,134 @@ test("sync-version: strict changelog parser, SemVer ordering, [YANKED], and edge
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test("prepare-release: CLI previews and synchronizes changelog, workspaces, and lockfile", (t) => {
+  const rootDir = createTempDir();
+  t.after(() => fs.rmSync(rootDir, { recursive: true, force: true }));
+  const changelog = [
+    "# Changelog",
+    "",
+    "```markdown",
+    "## [Unreleased]",
+    "```",
+    "",
+    "## [Unreleased]",
+    "",
+    "### Added",
+    "",
+    "- Verifikasi proyek.",
+    "",
+    "```markdown",
+    "## Example heading",
+    "```",
+    "",
+    "## [0.1.0] - 2026-11-27",
+    "",
+    "- Rilis awal.",
+    "",
+    "[Unreleased]: https://github.com/example/project/compare/v0.1.0...HEAD",
+    "[0.1.0]: https://github.com/example/project/releases/tag/v0.1.0",
+    "",
+  ].join("\r\n");
+  const files = {
+    "CHANGELOG.md": changelog,
+    "package.json": '{"name":"demo","version":"0.1.0"}\n',
+    "packages/app/package.json": '{"name":"app","version":"0.1.0"}\n',
+    "package-lock.json": JSON.stringify({
+      version: "0.1.0",
+      packages: {
+        "": { version: "0.1.0" },
+        "packages/app": { version: "0.1.0" },
+        "node_modules/lib": { version: "1.2.3" },
+      },
+    }),
+  };
+  for (const [file, content] of Object.entries(files)) writeFixtureFile(rootDir, file, content);
+  const read = (file) => fs.readFileSync(path.join(rootDir, file), "utf8");
+  const args = ["minor", "--root", rootDir, "--date", "2026-11-29"];
+  const preview = runCli("scripts/prepare-release.mjs", [...args, "--dry-run"]);
+  assert.equal(preview.status, 0, preview.stderr);
+  assert.match(preview.stdout, /RENCANA CHANGELOG\.md -> 0\.2\.0/);
+  for (const [file, content] of Object.entries(files)) assert.equal(read(file), content);
+
+  const result = runCli("scripts/prepare-release.mjs", args);
+  assert.equal(result.status, 0, result.stderr);
+  const prepared = read("CHANGELOG.md");
+  assert.match(prepared, /## \[Unreleased\]\r\n\r\n## \[0\.2\.0\] - 2026-11-29\r\n\r\n### Added/);
+  assert.match(prepared, /## Example heading/);
+  assert.match(prepared, /\[0\.2\.0\]: https:\/\/github\.com\/example\/project\/compare\/v0\.1\.0\.\.\.v0\.2\.0/);
+  assert.match(prepared, /\[unreleased\]: .*\/compare\/v0\.2\.0\.\.\.HEAD/);
+  assert.equal(JSON.parse(read("package-lock.json")).packages["node_modules/lib"].version, "1.2.3");
+  assert.equal(runSyncVersion({ rootDir, mode: "check" }).changelog.canonicalVersion, "0.2.0");
+  const retry = runCli("scripts/prepare-release.mjs", args);
+  assert.equal(retry.status, 1);
+  assert.match(retry.stderr, /Isi ## \[Unreleased\]/);
+  assert.equal(read("CHANGELOG.md"), prepared);
+});
+
+test("prepare-release: rejects drift, invalid input, and concurrent writes", (t) => {
+  const rootDir = createTempDir();
+  t.after(() => fs.rmSync(rootDir, { recursive: true, force: true }));
+  const changelog = [
+    "## [Unreleased]",
+    "",
+    "- Rilis kandidat.",
+    "",
+    "## [1.2.4] - 2026-11-28 [YANKED]",
+    "",
+    "## [1.2.3] - 2026-11-27",
+    "",
+  ].join("\n");
+  writeFixtureFile(rootDir, "kit.config.json", '{"versionSync":{"changelog":"HISTORY.md"}}');
+  writeFixtureFile(rootDir, "HISTORY.md", changelog);
+  writeFixtureFile(rootDir, "package.json", '{"version":"1.0.0"}');
+  const options = { rootDir, target: "1.2.5-rc.1", date: "2026-11-29" };
+  assert.match(runPrepareRelease(options).errors.join("\n"), /BEDA package\.json/);
+  assert.equal(runPrepareRelease({ ...options, target: "01.02.05" }).exitCode, 2);
+  assert.equal(runPrepareRelease({ ...options, date: "2026-02-30" }).exitCode, 2);
+
+  writeFixtureFile(rootDir, "package.json", '{"version":"1.2.3"}');
+  assert.match(runPrepareRelease({ ...options, target: "1.2.4" }).errors[0], /lebih tinggi dari 1\.2\.4/);
+  writeFixtureFile(rootDir, "package-lock.json", "{");
+  assert.match(runPrepareRelease(options).errors[0], /JSON tidak valid: package-lock\.json/);
+  writeFixtureFile(rootDir, "package-lock.json", '{"version":"1.2.3"}');
+  writeFixtureFile(rootDir, ".projectkit-version.lock", "");
+  assert.match(runPrepareRelease(options).errors[0], /Sinkronisasi terkunci/);
+  assert.equal(fs.readFileSync(path.join(rootDir, "HISTORY.md"), "utf8"), changelog);
+  assert.equal(fs.readFileSync(path.join(rootDir, "package.json"), "utf8"), '{"version":"1.2.3"}');
+
+  fs.unlinkSync(path.join(rootDir, ".projectkit-version.lock"));
+  assert.equal(runPrepareRelease(options).exitCode, 0);
+  assert.equal(runSyncVersion({ rootDir, mode: "check" }).changelog.canonicalVersion, "1.2.5-rc.1");
+});
+
+test("prepare-release: restores manifests when a staged changelog write fails", (t) => {
+  const rootDir = createTempDir();
+  t.after(() => fs.rmSync(rootDir, { recursive: true, force: true }));
+  const changelog = "## [Unreleased]\n\n- Perbaikan.\n\n## [1.0.0] - 2026-11-27\n";
+  const manifest = '{"version":"1.0.0"}';
+  writeFixtureFile(rootDir, "CHANGELOG.md", changelog);
+  writeFixtureFile(rootDir, "package.json", manifest);
+  writeFixtureFile(rootDir, "package-lock.json", manifest);
+
+  const renameSync = fs.renameSync;
+  const rename = t.mock.method(fs, "renameSync", (source, target) => {
+    if (target === path.join(rootDir, "CHANGELOG.md")) throw new Error("Izin penulisan berubah");
+    return renameSync(source, target);
+  });
+
+  const options = { rootDir, target: "patch", date: "2026-11-29" };
+  const failure = runPrepareRelease(options);
+  assert.equal(failure.exitCode, 1);
+  assert.match(failure.errors[0], /Izin penulisan berubah/);
+  assert.equal(fs.readFileSync(path.join(rootDir, "CHANGELOG.md"), "utf8"), changelog);
+  assert.equal(fs.readFileSync(path.join(rootDir, "package.json"), "utf8"), manifest);
+  assert.equal(fs.readFileSync(path.join(rootDir, "package-lock.json"), "utf8"), manifest);
+  assert.deepEqual(fs.readdirSync(rootDir).sort(), ["CHANGELOG.md", "package-lock.json", "package.json"]);
+
+  rename.mock.restore();
+  assert.equal(runPrepareRelease(options).exitCode, 0);
 });
 
 test("init-project: dry-run makes no edits, full run bootstraps project cleanly", () => {

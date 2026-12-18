@@ -33,6 +33,11 @@ const DEFAULT_IGNORED_DIRECTORIES = [
 const STRICT_RELEASE_PATTERN =
   /^##\s+\[((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*)?)\]\s+-\s+(\d{4}-\d{2}-\d{2})(?:\s+\[(YANKED)\])?\s*$/;
 
+export function isReleaseVersion(version) {
+  return typeof version === "string" &&
+    STRICT_RELEASE_PATTERN.exec(`## [${version}] - 2000-01-01`)?.[1] === version;
+}
+
 export function stripFencedCodeBlocks(content) {
   const lines = content.split(/\r?\n/);
   let activeFence = null;
@@ -82,7 +87,7 @@ export function isValidIsoDate(dateStr) {
 
 function parseSemverParts(version) {
   const [core, ...rest] = version.split("-");
-  const [major, minor, patch] = core.split(".").map(Number);
+  const [major, minor, patch] = core.split(".").map(BigInt);
   const prerelease = rest.length > 0 ? rest.join("-").split(".") : [];
   return { major, minor, patch, prerelease };
 }
@@ -110,8 +115,8 @@ export function compareSemver(a, b) {
     const numB = /^\d+$/.test(idB);
 
     if (numA && numB) {
-      const nA = Number(idA);
-      const nB = Number(idB);
+      const nA = BigInt(idA);
+      const nB = BigInt(idB);
       if (nA !== nB) return nA > nB ? 1 : -1;
     } else if (numA !== numB) {
       return numA ? -1 : 1;
@@ -215,6 +220,7 @@ export function parseChangelog(content) {
 
   return {
     canonicalVersion: activeRelease ? activeRelease.version : null,
+    unreleasedLine,
     releases,
     errors,
     warnings,
@@ -289,6 +295,61 @@ function loadConfig(rootDir) {
   }
 }
 
+function applyVersionChanges(rootDir, changes, changelogPath, changelogContent) {
+  const realRoot = fs.realpathSync(rootDir);
+  const lockPath = path.join(rootDir, ".projectkit-version.lock");
+  const lock = fs.openSync(lockPath, "wx");
+  const staged = [];
+  const applied = [];
+  try {
+    if (fs.readFileSync(changelogPath, "utf8") !== changelogContent) {
+      throw new Error("Changelog berubah selama sinkronisasi. Jalankan kembali perintah.");
+    }
+    for (const change of changes) {
+      const stat = fs.lstatSync(change.path);
+      const relativePath = path.relative(realRoot, fs.realpathSync(change.path));
+      if (!stat.isFile() || relativePath.startsWith(`..${path.sep}`) || path.isAbsolute(relativePath)) {
+        throw new Error(`${toPosixRelative(rootDir, change.path)} harus berupa file reguler di dalam proyek.`);
+      }
+      if (fs.readFileSync(change.path, "utf8") !== change.original) {
+        throw new Error(`${toPosixRelative(rootDir, change.path)} berubah selama sinkronisasi.`);
+      }
+      const directory = fs.mkdtempSync(path.join(path.dirname(change.path), ".projectkit-version-"));
+      const nextPath = path.join(directory, "next");
+      const backupPath = path.join(directory, "original");
+      staged.push({ directory, nextPath, backupPath, target: change.path });
+      fs.copyFileSync(change.path, backupPath);
+      const mode = stat.mode & 0o777;
+      fs.writeFileSync(nextPath, change.next, { mode });
+      fs.chmodSync(nextPath, mode);
+    }
+    for (const file of staged) {
+      fs.renameSync(file.nextPath, file.target);
+      applied.push(file);
+    }
+  } catch (error) {
+    const rollbackErrors = [];
+    for (const file of applied.reverse()) {
+      try {
+        fs.renameSync(file.backupPath, file.target);
+      } catch (rollbackError) {
+        file.keepBackup = true;
+        rollbackErrors.push(`Cadangan tersedia di ${file.backupPath}: ${rollbackError.message}`);
+      }
+    }
+    throw new Error([error.message, ...rollbackErrors].join("\n"));
+  } finally {
+    try {
+      for (const file of staged) {
+        if (!file.keepBackup) fs.rmSync(file.directory, { recursive: true, force: true });
+      }
+    } finally {
+      fs.closeSync(lock);
+      fs.unlinkSync(lockPath);
+    }
+  }
+}
+
 export function runSyncVersion(options = {}) {
   const rootDir = path.resolve(options.rootDir ?? defaultRootDir);
   const mode = options.mode;
@@ -331,7 +392,11 @@ export function runSyncVersion(options = {}) {
   }
 
   const changelogContent = fs.readFileSync(changelogPath, "utf8");
-  const parsed = parseChangelog(changelogContent);
+  const changelogUpdate = options.changelogUpdate;
+  if (changelogUpdate && changelogUpdate.original !== changelogContent) {
+    return { exitCode: 1, logs, warnings, errors: [`${changelogName} berubah. Jalankan kembali perintah.`] };
+  }
+  const parsed = parseChangelog(changelogUpdate?.next ?? changelogContent);
   warnings.push(...parsed.warnings);
 
   if (parsed.errors.length > 0 || !parsed.canonicalVersion) {
@@ -493,37 +558,54 @@ export function runSyncVersion(options = {}) {
     }
 
     logs.push(`Semua manifest sudah sinkron pada versi ${canonicalVersion}.`);
-    return { exitCode: 0, logs, warnings, errors };
+    return {
+      exitCode: 0, logs, warnings, errors,
+      changelog: { name: changelogName, content: changelogContent, ...parsed },
+    };
   }
 
+  const changes = [];
+  const verb = options.dryRun ? "RENCANA" : "UBAH";
   for (const mismatch of mismatches) {
     const previousVersion = mismatch.packageJson.version;
     mismatch.packageJson.version = canonicalVersion;
-    fs.writeFileSync(
-      mismatch.packagePath,
-      serializeJsonPreservingFormat(mismatch.packageJson, mismatch.raw),
-      "utf8",
-    );
-    logs.push(`UBAH ${mismatch.relativePath}: ${previousVersion} -> ${canonicalVersion}`);
+    changes.push({
+      path: mismatch.packagePath,
+      original: mismatch.raw,
+      next: serializeJsonPreservingFormat(mismatch.packageJson, mismatch.raw),
+    });
+    logs.push(`${verb} ${mismatch.relativePath}: ${previousVersion} -> ${canonicalVersion}`);
   }
 
   if (lockMismatches.length > 0 && lockJson && lockRaw !== null) {
     for (const lockMismatch of lockMismatches) {
       lockMismatch.apply();
     }
-    fs.writeFileSync(
-      lockPath,
-      serializeJsonPreservingFormat(lockJson, lockRaw),
-      "utf8",
-    );
+    changes.push({
+      path: lockPath,
+      original: lockRaw,
+      next: serializeJsonPreservingFormat(lockJson, lockRaw),
+    });
     logs.push(
-      `UBAH package-lock.json (${lockMismatches.length} entri) -> ${canonicalVersion}`,
+      `${verb} package-lock.json (${lockMismatches.length} entri) -> ${canonicalVersion}`,
     );
   }
 
-  if (mismatches.length === 0 && lockMismatches.length === 0) {
+  if (changelogUpdate) {
+    changes.push({ ...changelogUpdate, path: changelogPath });
+    logs.push(`${verb} ${changelogName} -> ${canonicalVersion}`);
+  }
+  if (changes.length === 0) {
     logs.push(`Semua manifest sudah sinkron pada versi ${canonicalVersion}.`);
-  } else {
+  } else if (!options.dryRun) {
+    try {
+      applyVersionChanges(rootDir, changes, changelogPath, changelogContent);
+    } catch (error) {
+      const message = error.code === "EEXIST"
+        ? "Sinkronisasi terkunci (.projectkit-version.lock)."
+        : error.message;
+      return { exitCode: 1, logs: [], warnings, errors: [`Sinkronisasi gagal: ${message}`] };
+    }
     logs.push(`Sinkronisasi selesai pada versi ${canonicalVersion}.`);
   }
 

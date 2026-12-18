@@ -32,17 +32,17 @@ Gunakan template di [.github/pull_request_template.md](.github/pull_request_temp
 ## Pemeriksaan minimum
 
 ```bash
-npm run kit:test
-npm run kit:check
+npm run verify
 ```
 
-Tambahkan `lint`, `typecheck`, unit/integration test, dan `build` setelah stack aplikasi tersedia. Semua pemeriksaan yang diwajibkan repositori harus lulus sebelum merge.
+Hubungkan `lint`, `typecheck`, unit/integration test, dan `build` yang berlaku ke `verify` setelah stack aplikasi tersedia. Untuk rilis, ikuti [checklist rilis](docs/RELEASE-CHECKLIST.md).
 
 ## Definition of Done
 
 Dokumen ini adalah sumber kanonikal Definition of Done proyek:
 
 - Acceptance criteria terpenuhi.
+- [STATUS.md](STATUS.md) mencatat progres terakhir, kendala, hasil verifikasi, dan tindak lanjut.
 - Tes relevan ditambah/diperbarui dan lulus (termasuk uji negatif untuk perubahan akses/keamanan).
 - Error, empty, loading, permission, dan edge state ditangani bila relevan.
 - Dokumentasi, kontrak, migrasi, [docs/RUNBOOK.md](docs/RUNBOOK.md), dan [CHANGELOG.md](CHANGELOG.md) (`## [Unreleased]`) diperbarui bila relevan.

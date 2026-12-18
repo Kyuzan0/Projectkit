@@ -42,7 +42,7 @@
     <rect width="132" height="104" rx="12" fill="#111827" stroke="#1F2937" stroke-width="1.5"/>
     <rect width="132" height="4" rx="2" fill="#8B5CF6"/>
     <text x="66" y="42" text-anchor="middle" class="title">03 · Build</text>
-    <text x="66" y="68" text-anchor="middle" class="sub">Code &amp; Tests</text>
+    <text x="66" y="68" text-anchor="middle" class="sub">npm run verify</text>
   </g>
   <line x1="470" y1="110" x2="490" y2="110" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
 
@@ -55,12 +55,12 @@
   </g>
   <line x1="626" y1="110" x2="646" y2="110" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
 
-  <!-- Step 5: Sync -->
+  <!-- Step 5: Prepare -->
   <g transform="translate(648, 58)">
     <rect width="132" height="104" rx="12" fill="#111827" stroke="#1F2937" stroke-width="1.5"/>
     <rect width="132" height="4" rx="2" fill="#10B981"/>
-    <text x="66" y="42" text-anchor="middle" class="title">05 · Sync</text>
-    <text x="66" y="68" text-anchor="middle" class="sub">version:sync</text>
+    <text x="66" y="42" text-anchor="middle" class="title">05 · Prepare</text>
+    <text x="66" y="68" text-anchor="middle" class="sub">release:prepare</text>
   </g>
   <line x1="782" y1="110" x2="802" y2="110" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
 

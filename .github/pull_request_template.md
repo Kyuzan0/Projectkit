@@ -24,6 +24,7 @@
 ## Checklist
 
 - [ ] Acceptance criteria terpenuhi.
+- [ ] `STATUS.md` sesuai dengan progres, kendala, dan hasil verifikasi terakhir.
 - [ ] Tes relevan ditambah/diperbarui dan lulus.
 - [ ] Error, empty, loading, permission, dan edge state ditangani (jika relevan).
 - [ ] Dokumentasi, kontrak, `docs/RUNBOOK.md`, dan `CHANGELOG.md` (`## [Unreleased]`) diperbarui (jika relevan).

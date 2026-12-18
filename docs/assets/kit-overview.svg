@@ -78,7 +78,7 @@
     </g>
     <g transform="translate(386, 36)">
       <rect width="144" height="22" rx="6" fill="#1E293B" stroke="#334155" stroke-width="1"/>
-      <text x="72" y="15" text-anchor="middle" class="pill-text">npm run kit:check</text>
+      <text x="72" y="15" text-anchor="middle" class="pill-text">npm run verify</text>
     </g>
     <g transform="translate(546, 36)">
       <rect width="138" height="22" rx="6" fill="#1E293B" stroke="#334155" stroke-width="1"/>
@@ -86,7 +86,7 @@
     </g>
     <g transform="translate(700, 36)">
       <rect width="160" height="22" rx="6" fill="#1E293B" stroke="#334155" stroke-width="1"/>
-      <text x="80" y="15" text-anchor="middle" class="pill-text">npm run version:sync</text>
+      <text x="80" y="15" text-anchor="middle" class="pill-text">npm run release:prepare</text>
     </g>
   </g>
 </svg>

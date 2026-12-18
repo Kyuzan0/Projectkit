@@ -22,17 +22,17 @@ No external npm dependencies are required (`Node.js >= 22`).
 
 1. **Initialize the project:** run `npm run kit:init` (interactive or with CLI flags; see [docs/PROJECT-KIT.md](docs/PROJECT-KIT.md) for options and non-Node adaptation).
 2. **Complete core documents:** define product scope in [PRD.md](PRD.md), technical design in [DESIGN.md](DESIGN.md), contribution workflow in [CONTRIBUTING.md](CONTRIBUTING.md), maintain [CHANGELOG.md](CHANGELOG.md) as the canonical version source (`## [Unreleased]` is required above `## [X.Y.Z] - YYYY-MM-DD`), and optionally manage Product Backlog & Sprint Backlog in [docs/planning/README.md](docs/planning/README.md).
-3. **Validate & sync versions:**
+3. **Verify and prepare a release.**
 
    ```bash
-   # Check core documents, basic secret scan, and version sync
-   npm run kit:check
+   # Run the same syntax, test, document, and version checks as CI
+   npm run verify
 
    # Strict check (fails if any {{...}} placeholder remains)
    npm run kit:check:strict
 
-   # Run project kit unit tests
-   npm run kit:test
+   # Preview a patch release after adding Unreleased notes
+   npm run release:prepare -- patch --dry-run
 
    # Check or sync CHANGELOG.md version to all package.json & package-lock.json files
    npm run version:check
@@ -45,7 +45,7 @@ See [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) for Semantic Versioni
 
 1. **Start from [AGENTS.md](AGENTS.md):** follow its commands, directory map, and `Always / Ask First / Never` boundaries as the primary operating reference.
 2. **Read source-of-truth docs selectively:** inspect only what matches the task — [PRD.md](PRD.md) (scope & acceptance criteria), [DESIGN.md](DESIGN.md) & [docs/adr/README.md](docs/adr/README.md) (architecture & APIs), [docs/planning/BACKLOG.md](docs/planning/BACKLOG.md) & active Sprint Backlog (Product Backlog & sprint execution, if used), [SECURITY.md](SECURITY.md) & [CONTRIBUTING.md](CONTRIBUTING.md) (security & DoD), or [CHANGELOG.md](CHANGELOG.md) / [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) / [docs/RUNBOOK.md](docs/RUNBOOK.md) (releases & ops) — rather than loading the entire repository.
-3. **Verify before finishing:** add/update tests, log significant changes under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md), mark unknown values as `TBD`, and run `npm run kit:test` and `npm run kit:check` (plus stack-specific checks once configured).
+3. **Verify before finishing.** Add or update tests, record significant changes under `## [Unreleased]`, mark unknown values as `TBD`, and run `npm run verify`. [CHANGELOG.md](CHANGELOG.md)
 
 ## Documentation map
 
@@ -74,7 +74,7 @@ See [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) for Semantic Versioni
 ![ProjectKit Workflow](docs/assets/workflow-diagram.svg)
 
 ```text
-PRD -> DESIGN -> implementation -> verification -> CHANGELOG -> version:sync -> release
+PRD -> DESIGN -> implementation -> verify -> CHANGELOG -> release:prepare -> publish
 ```
 
 Do not fabricate unknown metrics, target dates, owners, or decisions. Use `TBD` and replace it once a real decision is made.

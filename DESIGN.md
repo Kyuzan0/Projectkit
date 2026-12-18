@@ -138,6 +138,8 @@ Baseline keamanan kanonikal mengacu pada [SECURITY.md](SECURITY.md). Bagian ini 
 - Data sensitif: {{klasifikasi, enkripsi, retensi, penghapusan}}
 - Abuse controls: {{rate limit, quota, anomaly detection}}
 
+Jika proyek mengirim telemetri, jelaskan tujuan dan daftar field per event, mekanisme persetujuan atau pengaturan pengguna yang berlaku, aturan redaksi, masa retensi, dan pengujian ketika pengiriman dinonaktifkan.
+
 ### Threats utama
 
 | Threat | Skenario | Kontrol | Residual risk |

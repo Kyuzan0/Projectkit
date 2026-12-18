@@ -40,11 +40,28 @@ Jika tidak memakai `kit:init`, pastikan hal berikut diperbarui:
 - **Tracker eksternal (Jira/Linear/GitHub Projects):** `docs/planning/` bersifat opsional; tautkan board eksternal di Product Backlog ([planning/BACKLOG.md](planning/BACKLOG.md)) atau hapus entri `docs/planning/*` dari [kit.config.json](../kit.config.json).
 - **Monorepo:** tambahkan `AGENTS.md` khusus di subfolder paket/layanan bila konvensi tiap modul berbeda; [scripts/sync-version.mjs](../scripts/sync-version.mjs) otomatis menyinkronkan `package.json` di subfolder beserta entri workspace di `package-lock.json`.
 
-## 4. Pemeriksaan sebelum rilis awal
+## 4. Verifikasi dan rilis awal
 
 ```bash
-npm run kit:test
+npm run verify
 npm run kit:check:strict
+npm run release:prepare -- patch --dry-run
 ```
 
+Jalankan `verify` secara lokal dan di CI. Perluas skrip ini sesuai stack, misalnya dengan `typecheck` dan tes kontrak. Tambahkan instalasi dengan `npm ci` ke CI setelah proyek memiliki dependensi dan `package-lock.json`.
+
+Mode ketat ditujukan untuk proyek turunan setelah placeholder dilengkapi. Pratinjau rilis memerlukan catatan di `## [Unreleased]` dan versi manifest yang sinkron dengan changelog. Gunakan checklist rilis untuk menyiapkan versi, menguji artefak, dan mengatur publikasi. [Checklist rilis](RELEASE-CHECKLIST.md)
+
 Untuk repositori publik atau tim produksi, disarankan menambah pemindai secret khusus di CI (misalnya Gitleaks) melengkapi pemindaian dasar bawaan [scripts/validate-kit.mjs](../scripts/validate-kit.mjs).
+
+## 5. Referensi penerapan
+
+Kajian didasarkan pada tiga checkout lokal per 29 November 2026.
+
+| Proyek | Pola yang diamati | Adaptasi ProjectKit |
+| --- | --- | --- |
+| `agy-cli` 2.7.0 (`f24b100`) | Satu versi untuk paket Node, manifest plugin, dan wrapper Go. Tes kontrak dijalankan bersama syntax check dan unit test. | Gunakan `verify` untuk menyatukan pemeriksaan. Untuk CLI lintas runtime, tambahkan pemeriksa keselarasan versi komponen dan tes per platform. |
+| `agy` 1.5.2 (`75aac3a`) | CI memverifikasi sebelum mengemas VSIX. Paket dan checksum tersedia di `build/`, dengan workflow publikasi tersendiri. | Checklist rilis mencakup integritas paket, checksum jika disediakan, serta izin dan pemicu publikasi. |
+| `agy-browser` 0.3.0 (`04ded28`) | Menambahkan typecheck, build, dan tes ekstensi ke verifikasi ProjectKit serta mendokumentasikan persetujuan dan kontrol telemetri. | Jadikan `verify` pintu masuk CI dan dokumentasikan kontrol telemetri di desain serta checklist rilis bila fitur tersebut digunakan. |
+
+Ketiga repo memiliki skrip penyiapan versi SemVer dan hook commit yang dapat melakukan bump. ProjectKit menyediakan penyiapan versi manual dengan changelog sebagai sumber kanonikal. Proyek turunan dapat menentukan kapan dan bagaimana rilis dipicu.

@@ -22,17 +22,17 @@ Tidak ada dependency npm eksternal yang wajib dipasang (`Node.js >= 22`).
 
 1. **Inisialisasi proyek:** jalankan `npm run kit:init` (interaktif atau via flag CLI; lihat [docs/PROJECT-KIT.md](docs/PROJECT-KIT.md) untuk opsi dan adaptasi proyek non-Node).
 2. **Lengkapi dokumen inti:** tetapkan ruang lingkup produk di [PRD.md](PRD.md), desain teknis di [DESIGN.md](DESIGN.md), alur kontribusi di [CONTRIBUTING.md](CONTRIBUTING.md), pelihara [CHANGELOG.md](CHANGELOG.md) sebagai sumber versi kanonikal (`## [Unreleased]` wajib berada di atas `## [X.Y.Z] - YYYY-MM-DD`), dan kelola Product Backlog serta Sprint Backlog opsional di [docs/planning/README.md](docs/planning/README.md).
-3. **Validasi & sinkronisasi versi:**
+3. **Verifikasi dan siapkan rilis.**
 
    ```bash
-   # Validasi kelengkapan dokumen, cek secret dasar, dan sinkronisasi versi
-   npm run kit:check
+   # Jalankan pemeriksaan sintaks, tes, dokumen, dan versi yang sama dengan CI
+   npm run verify
 
    # Validasi ketat (gagal jika masih ada placeholder {{...}})
    npm run kit:check:strict
 
-   # Jalankan unit test skrip project kit
-   npm run kit:test
+   # Pratinjau rilis patch setelah menambahkan catatan Unreleased
+   npm run release:prepare -- patch --dry-run
 
    # Periksa atau sinkronkan versi CHANGELOG.md ke seluruh package.json & package-lock.json
    npm run version:check
@@ -45,7 +45,7 @@ Lihat [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) untuk aturan Semant
 
 1. **Mulai dari [AGENTS.md](AGENTS.md):** gunakan perintah kerja, peta direktori, serta batas `Selalu / Minta persetujuan dulu / Jangan pernah` sebagai acuan utama.
 2. **Rujuk dokumen sumber kebenaran secara selektif:** baca hanya bagian yang relevan dengan tugas — [PRD.md](PRD.md) (ruang lingkup & acceptance criteria), [DESIGN.md](DESIGN.md) & [docs/adr/README.md](docs/adr/README.md) (arsitektur & API), [docs/planning/BACKLOG.md](docs/planning/BACKLOG.md) & Sprint Backlog aktif (Product Backlog & eksekusi sprint, jika dipakai), [SECURITY.md](SECURITY.md) & [CONTRIBUTING.md](CONTRIBUTING.md) (keamanan & DoD), atau [CHANGELOG.md](CHANGELOG.md) / [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) / [docs/RUNBOOK.md](docs/RUNBOOK.md) (rilis & operasional) — tanpa memuat seluruh repositori.
-3. **Jalankan pemeriksaan wajib sebelum selesai:** perbarui tes, catat perubahan signifikan di `## [Unreleased]` pada [CHANGELOG.md](CHANGELOG.md), tandai informasi yang belum pasti sebagai `TBD`, lalu jalankan `npm run kit:test` dan `npm run kit:check` (serta pemeriksaan stack aplikasi setelah tersedia).
+3. **Jalankan pemeriksaan sebelum selesai.** Perbarui tes, catat perubahan signifikan di `## [Unreleased]`, tandai informasi yang belum pasti sebagai `TBD`, lalu jalankan `npm run verify`. [CHANGELOG.md](CHANGELOG.md)
 
 ## Peta dokumen
 
@@ -74,7 +74,7 @@ Lihat [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) untuk aturan Semant
 ![Alur Kerja ProjectKit](docs/assets/workflow-diagram.svg)
 
 ```text
-PRD -> DESIGN -> implementasi -> verifikasi -> CHANGELOG -> version:sync -> rilis
+PRD -> DESIGN -> implementasi -> verify -> CHANGELOG -> release:prepare -> publikasi
 ```
 
 Jangan mengisi metrik, tanggal target, pemilik, atau keputusan yang belum diketahui. Gunakan `TBD` dan ubah setelah ada keputusan nyata.

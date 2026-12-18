@@ -10,6 +10,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
 
 ### Added
 
+- Menambahkan `npm run release:prepare` untuk memindahkan catatan Unreleased ke rilis SemVer baru dan menyinkronkan manifest serta lockfile, dengan dukungan pratinjau.
 - Menambahkan konfigurasi kit (`kit.config.json`), skrip bootstrap (`npm run kit:init`), dan unit test bawaan (`npm run kit:test`).
 - Menambahkan template `LICENSE`, `.gitattributes`, `.env.example`, `docs/PROJECT-KIT.md`, `docs/RUNBOOK.md`, `docs/adr/README.md`, `.github/CODEOWNERS`, `.github/dependabot.yml`, dan `.github/ISSUE_TEMPLATE/`.
 - Menambahkan README dwibahasa: `README.md` (English) dan `README.id.md` (Bahasa Indonesia) dengan tombol pengalih bahasa EN/ID, penyelarasan tautan lintas dokumen, serta integrasi `kit:check` dan `kit:init`.
@@ -18,6 +19,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
 
 ### Changed
 
+- Menyatukan verifikasi skrip, tes kit, validasi dokumen, dan sinkronisasi versi di `npm run verify` untuk penggunaan lokal dan CI.
+- Menambahkan panduan adaptasi untuk CLI lintas platform dan ekstensi IDE, pemeriksaan artefak rilis, serta dokumentasi telemetri.
 - Menyeragamkan sintaks placeholder ke `{{...}}`, memusatkan aturan kanonikal (keamanan, DoD, rilis), serta memperketat parser SemVer, validasi tanggal, lockfile, dan `[YANKED]` di `scripts/sync-version.mjs` dan `scripts/validate-kit.mjs`.
 - Memperbarui target runtime Node.js ke `>=22` dan mem-pin commit SHA pada workflow CI.
 - Menampilkan judul dan deskripsi `ProjectKit` yang bersih pada `README.md` dan `README.id.md` di GitHub dengan penanda komentar HTML agar tetap diganti otomatis oleh `npm run kit:init`.
