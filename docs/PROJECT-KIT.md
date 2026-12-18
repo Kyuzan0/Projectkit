@@ -56,6 +56,26 @@ Untuk repositori publik atau tim produksi, disarankan menambah pemindai secret k
 
 ## 5. Referensi penerapan
 
+### Pilihan pemeriksaan berdasarkan proyek lokal (19 Desember 2026)
+
+Tambahkan pemeriksaan yang relevan ke `verify` dan dokumentasikan prasyaratnya di AGENTS.md. Pisahkan deploy dan operasi yang mengubah data dari pemeriksaan rutin.
+
+| Contoh | Struktur dan skrip | Adaptasi |
+| --- | --- | --- |
+| BikinCV | Vite, worker, `.dev.vars.example` | Sediakan contoh variabel tanpa rahasia. Uji tipe, unit, dan build sebelum deploy. |
+| Dompetku | Tes web dan API terpisah, `verify:full` | Jalankan tes per modul. Dokumentasikan kapan CI menjalankan pemeriksaan lengkap dan build keduanya. |
+| FamilyTree | Migrasi, `db:check`, `ops:rehearsal`, `ops:smoke` | Uji migrasi pada database sementara. Catat prosedur dan bukti pemulihan di runbook. |
+| WebTools | Playwright dan `test:e2e` | Dokumentasikan instalasi browser CI dan uji alur utama. Abaikan laporan lokal di Git. |
+| Sonara | Ekstensi, native host, `PRIVACY.md` | Catat izin, data yang keluar dari perangkat, dan uji komunikasi antar komponen pada OS sasaran. |
+
+### Serah terima
+
+Mengadaptasi [pembaruan GitHub Projects](https://docs.github.com/en/issues/planning-and-tracking-with-projects/sharing-project-updates), gunakan [STATUS.md](../STATUS.md) untuk kondisi terkini. Contoh progres per tugas — **Terhambat** — tes browser menunggu instalasi Chromium di CI. Tes unit lulus. Berikutnya, perbaiki langkah instalasi dan ulangi tes browser.
+
+Saat pertama menjalankan `kit:init`, blok bertanda `projectkit:initial-status` diganti dengan rencana awal proyek. Jalankan sebelum mencatat pekerjaan baru. Setelah itu status dipertahankan. Validasi memeriksa struktur, sedangkan peninjau memastikan isi sesuai hasil aktual.
+
+### Referensi sebelumnya
+
 Kajian didasarkan pada tiga checkout lokal per 29 November 2026.
 
 | Proyek | Pola yang diamati | Adaptasi ProjectKit |

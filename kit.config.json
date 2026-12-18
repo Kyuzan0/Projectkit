@@ -5,6 +5,10 @@
     "slug": "projectkit",
     "repositoryUrl": "{{REPO_URL}}"
   },
+  "environment": {
+    ".env": ["APP_ENV", "LOG_LEVEL"],
+    ".dev.vars": []
+  },
   "validation": {
     "requiredFiles": [
       "README.md",

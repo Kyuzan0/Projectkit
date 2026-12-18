@@ -10,6 +10,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
 
 ### Added
 
+- Pelacakan pekerjaan di `STATUS.md`, validasi struktur, inisialisasi satu kali, dan panduan pemeriksaan berdasarkan jenis proyek.
+
 - Menambahkan `npm run release:prepare` untuk memindahkan catatan Unreleased ke rilis SemVer baru dan menyinkronkan manifest serta lockfile, dengan dukungan pratinjau.
 - Menambahkan konfigurasi kit (`kit.config.json`), skrip bootstrap (`npm run kit:init`), dan unit test bawaan (`npm run kit:test`).
 - Menambahkan template `LICENSE`, `.gitattributes`, `.env.example`, `docs/PROJECT-KIT.md`, `docs/RUNBOOK.md`, `docs/adr/README.md`, `.github/CODEOWNERS`, `.github/dependabot.yml`, dan `.github/ISSUE_TEMPLATE/`.

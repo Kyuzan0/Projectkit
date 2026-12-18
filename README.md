@@ -58,6 +58,7 @@ See [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) for Semantic Versioni
 | [DESIGN.md](DESIGN.md) | User experience, architecture, data model, APIs, security, testing, and technical rollout |
 | [CHANGELOG.md](CHANGELOG.md) | Canonical version source and release history |
 | [AGENTS.md](AGENTS.md) | Working instructions and guardrails for coding agents in the repository |
+| [STATUS.md](STATUS.md) | Plan, progress, blockers, verification and next steps |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution workflow, commit conventions, PR review, and Definition of Done |
 | [SECURITY.md](SECURITY.md) | Vulnerability reporting policy and security baseline |
 | [LICENSE](LICENSE) | Project license terms |

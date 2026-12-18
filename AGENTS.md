@@ -1,5 +1,13 @@
 # AGENTS.md — {{PROJECT_NAME}}
 
+<!-- onboarding:start -->
+## Diskusi pertama untuk proyek turunan
+
+1. Sebelum inisialisasi, tanyakan proyek tentang apa, siapa penggunanya, fitur utama, batasan, dan kriteria sukses. Gali pilihan tech stack, runtime, database, hosting, serta kebutuhan tes. Jangan ulangi informasi yang sudah diberikan.
+2. Diskusikan pilihan dan konsekuensinya. Rangkum keputusan, struktur folder, perintah, dan dampak reset changelog. Tampilkan pratinjau sesuai [panduan profil](techstack/README.md). Tunggu persetujuan eksplisit pengguna.
+3. Setelah disetujui jalankan inisialisasi dengan profil dan `--confirm-plan`. Hanya blok pertanyaan ini yang dihapus otomatis dari instruksi. Lengkapi PRD, DESIGN, AGENTS, strategi tes dan STATUS berdasarkan hasil diskusi. Verifikasi sebelum menyerahkan.
+<!-- onboarding:end -->
+
 ## Tujuan proyek
 
 {{Jelaskan tujuan proyek dalam 1-3 kalimat. Gunakan `PRD.md` untuk ruang lingkup produk dan `DESIGN.md` untuk keputusan pengalaman/teknis.}}

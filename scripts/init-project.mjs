@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { planStack, profiles } from "./profiles.mjs";
 import path from "node:path";
 import readline from "node:readline/promises";
 import { fileURLToPath } from "node:url";
@@ -15,6 +16,7 @@ const TARGET_FILES = [
   "PRD.md",
   "DESIGN.md",
   "AGENTS.md",
+  "STATUS.md",
   "SECURITY.md",
   "LICENSE",
   "docs/RUNBOOK.md",
@@ -92,6 +94,17 @@ export function runInitProject(options = {}) {
   const resetChangelog = options.resetChangelog !== false;
   const dryRun = Boolean(options.dryRun);
   const year = date.slice(0, 4);
+  let plan;
+  if (options.stack || options.confirmPlan) {
+    if (!options.stack || !options.description?.trim() || (!options.confirmPlan && !dryRun)) {
+      return { exitCode: 2, logs: [], errors: ["Gunakan --description dan --stack. Setelah diskusi, sertakan --confirm-plan atau tinjau dengan --dry-run."] };
+    }
+    try {
+      plan = planStack(rootDir, options.stack, description, options.tech);
+    } catch (error) {
+      return { exitCode: 2, logs: [], errors: [error.message] };
+    }
+  }
 
   const replacements = new Map([
     ["{{PROJECT_NAME}}", name],
@@ -114,12 +127,41 @@ export function runInitProject(options = {}) {
     const original = fs.readFileSync(absPath, "utf8");
     let next = original;
 
-    if (relPath === "kit.config.json") {
+    if (relPath === "STATUS.md") {
+      next = original.replace(
+        /^# Status — ProjectKit\r?\n<!-- projectkit:initial-status -->[\s\S]*?<!-- \/projectkit:initial-status -->/,
+        () => `# Status — ${name}
+
+Diperbarui ${date} · **Direncanakan**
+
+## Rencana
+
+Tentukan ruang lingkup dan kriteria penerimaan di [PRD.md](PRD.md).
+
+## Progres
+
+- [ ] Pilih prioritas pertama.
+- [ ] Dokumentasikan stack dan perintah kerja di [AGENTS.md](AGENTS.md).
+
+## Kendala
+
+Belum dievaluasi.
+
+## Verifikasi
+
+Belum dijalankan untuk proyek baru.
+
+## Langkah berikutnya
+
+Lengkapi PRD dan jalankan \`npm run verify\`.`,
+      );
+    } else if (relPath === "kit.config.json") {
       try {
         const cfg = JSON.parse(original);
         cfg.project = cfg.project ?? {};
         cfg.project.name = name;
         cfg.project.slug = slug;
+        if (plan) cfg.project.stack = plan.selected;
         if (repoUrl) cfg.project.repositoryUrl = repoUrl;
         next = `${JSON.stringify(cfg, null, detectIndent(original))}\n`;
       } catch (error) {
@@ -134,6 +176,13 @@ export function runInitProject(options = {}) {
         next = next.split(token).join(value);
       }
 
+      if (plan && relPath === "AGENTS.md") {
+        next = next
+          .replace(/<!-- onboarding:start -->[\s\S]*?<!-- onboarding:end -->/, () =>
+            "Lihat [keputusan teknologi](techstack/PROJECT.md) dan [strategi tes](docs/TESTING.md).")
+          .replace(/^[{]{2}Jelaskan tujuan proyek.*$/m, () => description)
+          .replace("{{app_source_dirs}}: TBD", plan.folders.join(", "));
+      }
       if (relPath === "README.md" || relPath === "README.id.md") {
         next = next
           .replace(/^#\s+ProjectKit\s*$/m, `# ${name}`)
@@ -248,6 +297,16 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
     }
   }
 
+  if (plan) {
+    for (const [file, content] of plan.files) {
+      updatedFiles.push(file);
+      if (!dryRun) {
+        const target = path.join(rootDir, file);
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, content, { flag: "wx" });
+      }
+    }
+  }
   const modeLabel = dryRun ? "[dry-run] Akan memperbarui" : "Berhasil memperbarui";
   logs.push(`${modeLabel} ${updatedFiles.length} file: ${updatedFiles.join(", ")}`);
   logs.push("Langkah berikutnya: jalankan `npm run kit:check` dan `npm run kit:check:strict`.");
@@ -265,6 +324,8 @@ function parseCliArgs(argv) {
 
   const valueFlags = new Map([
     ["--name", "name"],
+    ["--stack", "stack"],
+    ["--tech", "tech"],
     ["--slug", "slug"],
     ["--description", "description"],
     ["--repo", "repo"],
@@ -279,6 +340,8 @@ function parseCliArgs(argv) {
     const arg = argv[i];
     if (arg === "--help" || arg === "-h") {
       opts.help = true;
+    } else if (arg === "--confirm-plan") {
+      opts.confirmPlan = true;
     } else if (arg === "--dry-run") {
       opts.dryRun = true;
     } else if (arg === "--reset-changelog") {
@@ -304,6 +367,9 @@ function printHelp() {
   console.log(`Penggunaan: node scripts/init-project.mjs [opsi]
 
 Opsi:
+  --stack <profil,...>        ${Object.keys(profiles).join(", ")}
+  --tech <teks>               Pilihan teknologi, versi dan batasan
+  --confirm-plan              Terapkan profil yang telah disepakati
   --name <nama>               Nama proyek (wajib pada mode non-interaktif)
   --slug <slug>               Slug paket (default: turunan --name)
   --description <teks>        Deskripsi singkat proyek
@@ -335,8 +401,10 @@ async function promptMissingOptions(opts) {
       opts.slug = await ask("Slug paket", slugify(opts.name));
     }
     if (!opts.description && opts.name) {
-      opts.description = await ask("Deskripsi singkat", `Proyek ${opts.name}.`);
+      opts.description = await ask("Proyek tentang apa, untuk siapa, dan fitur utamanya apa");
     }
+    opts.stack ||= await ask("Profil (pisahkan dengan koma) " + Object.keys(profiles).join(", "));
+    opts.tech ||= await ask("Tech stack, database, target deploy, dan batasan");
     if (!opts.repo) {
       opts.repo = (await ask("URL repositori (opsional)")) || undefined;
     }
@@ -346,6 +414,12 @@ async function promptMissingOptions(opts) {
     if (!opts.copyrightHolder) {
       opts.copyrightHolder = (await ask("Pemegang hak cipta LICENSE (opsional)")) || undefined;
     }
+    console.log([opts.name, opts.description, opts.stack, opts.tech].join(" | "));
+    if (!opts.dryRun && !opts.confirmPlan) {
+      opts.confirmPlan = (await ask("Setuju membuat struktur dan memperbarui template termasuk changelog sesuai opsi? (ya/tidak)", "tidak")) === "ya";
+      if (!opts.confirmPlan) throw new Error("Inisialisasi dibatalkan tanpa perubahan.");
+    }
+    if (!opts.stack || !opts.description) throw new Error("Tujuan dan profil wajib diisi.");
   } finally {
     rl.close();
   }
@@ -366,7 +440,12 @@ if (isDirectRun) {
   }
 
   if (!opts.name && process.stdin.isTTY) {
-    await promptMissingOptions(opts);
+    try {
+      await promptMissingOptions(opts);
+    } catch (error) {
+      console.error(error.message);
+      process.exit(2);
+    }
   }
 
   const result = runInitProject(opts);

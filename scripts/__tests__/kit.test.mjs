@@ -662,6 +662,35 @@ test("prepare-release: restores manifests when a staged changelog write fails", 
   assert.equal(runPrepareRelease(options).exitCode, 0);
 });
 
+test("STATUS: initialize once, preserve notes and reject missing sections", (t) => {
+  const rootDir = createTempDir();
+  t.after(() => fs.rmSync(rootDir, { recursive: true, force: true }));
+  createSyntheticBoilerplate(rootDir);
+  const configPath = path.join(rootDir, "kit.config.json");
+  const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
+  const { validation } = JSON.parse(fs.readFileSync(path.join(repoRoot, "kit.config.json"), "utf8"));
+  config.validation.headingRules["STATUS.md"] = validation.headingRules["STATUS.md"];
+  config.validation.requiredFiles.push("STATUS.md");
+  fs.writeFileSync(configPath, JSON.stringify(config));
+  const file = path.join(rootDir, "STATUS.md");
+  const read = () => fs.readFileSync(file, "utf8");
+  fs.writeFileSync(file, "# Status — ProjectKit\n<!-- projectkit:initial-status -->\nOld\n<!-- /projectkit:initial-status -->\nNotes");
+  const options = { rootDir, name: "Demo", date: "2026-12-19" };
+  const before = read();
+  runInitProject({ ...options, dryRun: true });
+  assert.equal(read(), before);
+  assert.equal(runInitProject(options).exitCode, 0);
+  assert.match(read(), /^# Status — Demo[\s\S]*2026-12-19/);
+  assert.ok(read().endsWith("Notes"));
+  assert.equal(runValidateKit({ rootDir }).exitCode, 0);
+  fs.appendFileSync(file, " updated");
+  const saved = read();
+  assert.equal(runInitProject({ ...options, date: "2026-12-20" }).exitCode, 0);
+  assert.equal(read(), saved);
+  fs.writeFileSync(file, saved.replace("## Kendala", ""));
+  assert.match(runValidateKit({ rootDir }).errors.join("\n"), /STATUS\.md/);
+});
+
 test("init-project: dry-run makes no edits, full run bootstraps project cleanly", () => {
   const tmpDir = createTempDir();
   try {
