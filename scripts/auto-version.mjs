@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { nativeMessage } from "./commit-message.mjs";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { runPrepareRelease } from "./prepare-release.mjs";
@@ -36,7 +37,7 @@ function check(result) {
 
 function bump() {
   if (!git("diff", "--cached", "--name-only", "-z")) return;
-  const message = process.env.PROJECTKIT_COMMIT_MESSAGE || "";
+  const message = process.env.PROJECTKIT_COMMIT_MESSAGE || nativeMessage();
   const requested = process.env.AUTO_RELEASE_TYPE;
   if (requested && !["major", "minor", "patch"].includes(requested)) {
     throw new Error("AUTO_RELEASE_TYPE harus major, minor atau patch.");
@@ -45,6 +46,7 @@ function bump() {
   const breaking = /^\w+(?:\([^)]+\))?!:/.test(subject) || /^BREAKING[ -]CHANGE:/m.test(message);
   const feature = /^feat(?:\([^)]+\))?:/i.test(subject);
   const target = requested || (breaking ? "major" : feature ? "minor" : "patch");
+  if (!message && !requested) console.warn("[auto-version] Pesan belum tersedia. Gunakan patch.");
   const section = feature ? "Added" : /^fix(?:\([^)]+\))?:/i.test(subject) ? "Fixed" : "Changed";
 
   if (path.basename(process.env.GIT_INDEX_FILE ?? "").startsWith("next-index-")) {

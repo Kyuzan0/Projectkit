@@ -5,9 +5,16 @@ Diperbarui 2026-12-19 · **Selesai**
 
 ## Rencana
 
-Naikkan versi otomatis pada setiap commit melalui Git hook dan uji di salinan terisolasi.
+Evaluasi alur auto-bump, GitHub Release, dan deploy dengan referensi Nexora.
 
 ## Progres
+
+- [x] Kajian workflow Nexora dan ProjectKit selesai. Rekomendasi: pakai versi kanonikal saat push main, verifikasi tag, bangun artefak sebelum publikasi, dan pisahkan deploy berdasarkan target aplikasi.
+- [ ] Implementasi workflow rilis dan deploy belum dimulai. Target hosting dan kebijakan publikasi belum ditetapkan.
+
+- [x] Uji sumber pesan pre-commit. Proses Git induk menyediakan argumen -m di Windows.
+- [x] Enam commit Git biasa di salinan Windows menghasilkan versi yang diharapkan dan index bersih.
+- [x] Jalankan tes regresi dan verifikasi akhir.
 
 - [x] Tinjau klasifikasi commit Dompetku dan sumber versi tunggal Nexora.
 - [x] Implementasikan pre-commit dan lindungi perubahan yang belum di-stage.
@@ -27,9 +34,15 @@ Naikkan versi otomatis pada setiap commit melalui Git hook dan uji di salinan te
 
 ## Kendala
 
-Teratasi. Penulisan melalui commit-msg meninggalkan versi di index. Pre-commit menyertakan versi di HEAD yang benar. Git belum menyediakan pesan pada tahap ini sehingga klasifikasi pesan memakai kit:commit.
+Deteksi langsung berlaku untuk -m dan --message. Editor, -F, atau metadata proses yang tidak bisa diakses memakai patch dengan peringatan. Jalur Linux belum diuji di mesin Windows ini.
 
 ## Verifikasi
+
+- Kajian lokal membaca workflow CI dan release Nexora serta project-health ProjectKit. `npm run verify` lulus (21/21) dan `git diff --check` lulus. Tidak ada workflow yang dipicu, tag dibuat, atau aplikasi di-deploy.
+
+- `npm run verify` di root dan salinan Windows lulus (21/21). `git diff --check` lulus. Di salinan, `git commit -qm` dengan feat menghasilkan 0.2.0, lalu `git commit -F -` memberi peringatan dan menghasilkan 0.2.1. Tidak ada commit uji di root.
+
+- Terminal Windows — git commit -qm dan -m menghasilkan 0.1.2 → 0.2.0 → 0.2.1 → 1.0.0 → 1.0.1 → 2.0.0, termasuk footer BREAKING CHANGE di -m kedua. Versi diperiksa di HEAD tiap langkah.
 
 - Salinan Git — `npm run kit:setup`, satu commit biasa dan tiga `npm run kit:commit` menghasilkan 0.1.0 → 0.1.1 → 0.2.0 → 0.2.1 → 1.0.0. HEAD dan index diperiksa. `npm run verify` lulus (20/20), termasuk uji rilis manual, konflik hook, lockfile workspace, dan manifest dengan perubahan lokal.
 - Root — `npm run hooks:install` berhasil. `npm run --silent version:print` menghasilkan 0.1.0. `npm run verify` (20/20) dan `git diff --check` lulus. Tidak ada commit pengujian di root.
@@ -43,5 +56,5 @@ Tes pembaruan mencakup pratinjau, penerapan dan penolakan saat ada modifikasi lo
 
 ## Langkah berikutnya
 
-Pada clone baru, ikuti [panduan aktivasi dan pemilihan versi](CONTRIBUTING.md#versi-otomatis-saat-commit). Tidak ada tugas aktif yang tersisa.
+Tentukan apakah rilis default berupa draft atau publikasi otomatis. Pilih tujuan deploy dan pemeriksaan kesehatan saat inisialisasi tiap aplikasi.
 <!-- /projectkit:initial-status -->

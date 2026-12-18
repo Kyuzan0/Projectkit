@@ -26,7 +26,7 @@ npm run version:sync       # sinkronkan versi CHANGELOG.md ke seluruh package.js
 npm run kit:init           # diskusi dan inisialisasi proyek baru
 npm run kit:setup          # buat environment lokal dan aktifkan hook di repo Git
 npm run hooks:install      # aktifkan auto-version setelah clone atau git init
-npm run kit:commit -- "fix: ringkasan"  # hanya bila pengguna meminta commit
+git commit -m "fix: ringkasan"  # hanya bila pengguna meminta commit, hook membaca -m
 npm run kit:env            # periksa isian wajib tanpa mencetak nilai
 npm run kit:docs           # periksa template, tautan lokal dan skrip npm
 npm run kit:update -- ../Projectkit  # pratinjau pembaruan proyek turunan

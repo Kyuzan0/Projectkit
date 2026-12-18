@@ -8,6 +8,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-18
+
+### Added
+
+- Deteksi Conventional Commits langsung dari argumen Git di Windows dan Linux, termasuk scope, tanda `!`, dan footer breaking change pada beberapa opsi `-m`.
+
 ## [0.1.1] - 2026-12-18
 
 ### Added
@@ -54,7 +60,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
 
 [unreleased]: {{REPO_URL}}/compare/v0.1.0...HEAD
 [0.1.0]: {{REPO_URL}}/releases/tag/v0.1.0
-
+[unreleased]: {{REPO_URL}}/compare/v0.1.2...HEAD
+[0.1.2]: {{REPO_URL}}/compare/v0.1.1...v0.1.2
 
 
 

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 const managed = [
   "scripts/init-project.mjs",
   "scripts/auto-version.mjs",
+  "scripts/commit-message.mjs",
   "scripts/__tests__/auto-version.test.mjs",
   "scripts/profiles.mjs",
   "scripts/workspace.mjs",

@@ -1,4 +1,5 @@
 import test from "node:test";
+import { messageFromArgs, splitWindowsArgs } from "../commit-message.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -56,10 +57,13 @@ test("real Git commits include the bump, preserve unstaged work and respect manu
     git("add", "README.md");
   };
   stage("one");
-  node("scripts/auto-version.mjs", "--commit", "feat(web): add dashboard");
+  const native = ["linux", "win32"].includes(process.platform);
+  if (native) git("commit", "-m", "feat(web): add dashboard");
+  else node("scripts/auto-version.mjs", "--commit", "feat(web): add dashboard");
   checkHead("0.2.0");
   stage("two");
-  node("scripts/auto-version.mjs", "--commit", "feat(api)!: change contract");
+  if (native) git("commit", "-qm", "feat(api)!: change contract");
+  else node("scripts/auto-version.mjs", "--commit", "feat(api)!: change contract");
   checkHead("1.0.0");
   stage("three");
   const original = fs.readFileSync(file("package.json"), "utf8");
@@ -76,4 +80,25 @@ test("real Git commits include the bump, preserve unstaged work and respect manu
   git("add", ".");
   git("commit", "-qm", "chore(release): manual");
   checkHead("1.1.0");
+  if (native) {
+    stage("footer");
+    git("commit", "-m", "refactor: simplify", "-m", "BREAKING CHANGE: changed API");
+    checkHead("2.0.0");
+    stage("option");
+    git("commit", "--message=feat: add search");
+    checkHead("2.1.0");
+    assert.match(git("show", "HEAD:CHANGELOG.md"), /feat: add search/);
+  }
+  stage("wrapper");
+  node("scripts/auto-version.mjs", "--commit", "fix: compatibility");
+  checkHead(native ? "2.1.1" : "1.1.1");
+});
+
+test("native message parsing respects boundaries, quotes and message resets", () => {
+  const args = splitWindowsArgs(String.raw`"C:\Program Files\Git\git.exe" commit -am "feat(ui): add \"dialog\"" -m "BREAKING CHANGE: renamed"`);
+  assert.equal(messageFromArgs(args), 'feat(ui): add "dialog"\n\nBREAKING CHANGE: renamed');
+  assert.equal(messageFromArgs(["commit", "-mfeat: first", "--no-message", "--message", "fix: last"]), "fix: last");
+  assert.equal(messageFromArgs(["commit", "--", "-m", "feat: path"]), "");
+  assert.equal(messageFromArgs(["commit"]), "");
+  assert.equal(messageFromArgs(["log", "-m", "feat: ignored"]), "");
 });
