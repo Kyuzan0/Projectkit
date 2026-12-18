@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { baseline } from "./update-kit.mjs";
 
 export const profiles = {
   node: ["src", "tests"],
@@ -18,6 +19,8 @@ export function planStack(root, stack, description, details) {
   }
   const folders = [...new Set(selected.flatMap(key => profiles[key]))];
   const files = new Map();
+  const stackFile = "docs/TECH-STACK.md";
+  let template;
   const add = (file, content) => {
     let current = root;
     for (const part of file.split("/")) {
@@ -28,17 +31,23 @@ export function planStack(root, stack, description, details) {
       }
     }
     if (!fs.existsSync(current)) files.set(file, content);
-    else if (file === "techstack/PROJECT.md") throw new Error("Profil sudah diinisialisasi. Edit techstack/PROJECT.md secara manual.");
+    else if (file === stackFile) {
+      const original = fs.readFileSync(current, "utf8");
+      const marker = /<!-- projectkit:stack -->[\s\S]*?<!-- \/projectkit:stack -->/;
+      if (!marker.test(original)) throw new Error("Profil sudah diinisialisasi. Edit docs/TECH-STACK.md secara manual.");
+      template = original.replace(marker, () => content.split("\n").slice(2).join("\n").trimEnd());
+    }
   };
   for (const folder of folders) add(folder + "/.gitkeep", "");
   if (selected.includes("cloudflare")) add(".dev.vars.example", "# Tambahkan nama variabel Worker tanpa nilai rahasia.\n");
-  add("techstack/PROJECT.md", [
+  add(stackFile, [
     "# Keputusan teknologi", "", description, "",
     "Profil: " + selected.join(", "), "",
     "Teknologi dan batasan: " + (details || "TBD"), "",
     "Direktori: " + folders.join(", "), "",
     "Lengkapi versi runtime, penyimpanan, target deploy, dan perintah aktual di [AGENTS.md](../AGENTS.md).",
-    "Pilih skenario dari [strategi tes](../docs/TESTING.md).", "",
+    "Pilih skenario dari [strategi tes](TESTING.md).", "",
   ].join("\n"));
-  return { selected, folders, files };
+  add(".projectkit-baseline.json", baseline(root));
+  return { selected, folders, files, template };
 }

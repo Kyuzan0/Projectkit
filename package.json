@@ -5,7 +5,7 @@
   "license": "MIT",
   "description": "Starter kit dokumentasi, tata kelola, dan sinkronisasi versi proyek.",
   "scripts": {
-    "check:scripts": "node --check scripts/init-project.mjs && node --check scripts/prepare-release.mjs && node --check scripts/sync-version.mjs && node --check scripts/validate-kit.mjs",
+    "check:scripts": "node --check scripts/init-project.mjs && node --check scripts/prepare-release.mjs && node --check scripts/sync-version.mjs && node --check scripts/validate-kit.mjs && node --check scripts/profiles.mjs && node --check scripts/workspace.mjs && node --check scripts/update-kit.mjs",
     "verify": "npm run check:scripts && npm run kit:test && npm run kit:check && npm run kit:docs",
     "kit:docs": "node scripts/workspace.mjs check",
     "kit:env": "node scripts/workspace.mjs env",
@@ -15,6 +15,7 @@
     "kit:check:strict": "node scripts/validate-kit.mjs --strict && node scripts/sync-version.mjs --check",
     "kit:test": "node --test scripts/__tests__/*.test.mjs",
     "kit:init": "node scripts/init-project.mjs",
+    "version:print": "node scripts/sync-version.mjs --print",
     "version:check": "node scripts/sync-version.mjs --check",
     "version:sync": "node scripts/sync-version.mjs --write",
     "release:prepare": "node scripts/prepare-release.mjs"

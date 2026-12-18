@@ -4,7 +4,7 @@
 ## Diskusi pertama untuk proyek turunan
 
 1. Sebelum inisialisasi, tanyakan proyek tentang apa, siapa penggunanya, fitur utama, batasan, dan kriteria sukses. Gali pilihan tech stack, runtime, database, hosting, serta kebutuhan tes. Jangan ulangi informasi yang sudah diberikan.
-2. Diskusikan pilihan dan konsekuensinya. Rangkum keputusan, struktur folder, perintah, dan dampak reset changelog. Tampilkan pratinjau sesuai [panduan profil](techstack/README.md). Tunggu persetujuan eksplisit pengguna.
+2. Diskusikan pilihan dan konsekuensinya. Rangkum keputusan, struktur folder, perintah, dan dampak reset changelog. Tampilkan pratinjau sesuai [panduan profil](docs/STACK-PROFILES.md). Tunggu persetujuan eksplisit pengguna.
 3. Setelah disetujui jalankan inisialisasi dengan profil dan `--confirm-plan`. Hanya blok pertanyaan ini yang dihapus otomatis dari instruksi. Lengkapi PRD, DESIGN, AGENTS, strategi tes dan STATUS berdasarkan hasil diskusi. Verifikasi sebelum menyerahkan.
 <!-- onboarding:end -->
 
@@ -20,9 +20,14 @@ npm run check:scripts      # periksa sintaks skrip Node.js ProjectKit
 npm run kit:check          # validasi dokumen inti, secret scan dasar, dan sinkronisasi versi
 npm run kit:check:strict   # validasi ketat (gagal jika masih ada placeholder {{...}})
 npm run kit:test           # jalankan unit test skrip project kit
+npm run version:print      # tampilkan versi setelah pemeriksaan sinkronisasi
 npm run version:check      # pemeriksaan versi tanpa perubahan file
 npm run version:sync       # sinkronkan versi CHANGELOG.md ke seluruh package.json & lockfile
-npm run kit:init           # inisialisasi boilerplate untuk proyek baru
+npm run kit:init           # diskusi dan inisialisasi proyek baru
+npm run kit:setup          # buat environment lokal yang belum ada
+npm run kit:env            # periksa isian wajib tanpa mencetak nilai
+npm run kit:docs           # periksa template, tautan lokal dan skrip npm
+npm run kit:update -- ../Projectkit  # pratinjau pembaruan proyek turunan
 npm run release:prepare -- patch --dry-run  # pratinjau pembaruan changelog dan manifest
 ```
 

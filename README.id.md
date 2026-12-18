@@ -59,6 +59,8 @@ Lihat [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) untuk aturan Semant
 | [CHANGELOG.md](CHANGELOG.md) | Sumber kebenaran versi dan riwayat perubahan yang dirilis |
 | [AGENTS.md](AGENTS.md) | Instruksi kerja dan batas aman untuk coding agent di repositori |
 | [STATUS.md](STATUS.md) | Rencana, progres, kendala, verifikasi, dan langkah berikutnya |
+| [Profil stack](docs/STACK-PROFILES.md) | Inisialisasi, environment, dan pembaruan kit |
+| [Strategi tes](docs/TESTING.md) | Skenario pengujian per stack |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Alur kontribusi, konvensi commit, review PR, dan Definition of Done |
 | [SECURITY.md](SECURITY.md) | Kebijakan pelaporan kerentanan dan baseline keamanan |
 | [LICENSE](LICENSE) | Ketentuan lisensi proyek |

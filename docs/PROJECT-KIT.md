@@ -6,6 +6,8 @@ Dokumen ini memandu adaptasi boilerplate `projectkit` untuk proyek baru. Setelah
 
 ## 1. Inisialisasi cepat (disarankan)
 
+Mulai dengan [diskusi, profil stack, setup dan pembaruan](STACK-PROFILES.md). Gunakan [strategi tes](TESTING.md) untuk menentukan cakupan per modul. Contoh berikut hanya mengganti metadata tanpa memilih profil.
+
 Jalankan perintah berikut untuk mengganti placeholder utama (`{{PROJECT_NAME}}`, `{{PROJECT_DESCRIPTION}}`, `{{REPO_URL}}`, `{{SECURITY_CONTACT}}`, `{{COPYRIGHT_HOLDER}}`, `{{YEAR}}`, `{{YYYY-MM-DD}}`) pada [README.md](../README.md), [README.id.md](../README.id.md), dokumen inti, [LICENSE](../LICENSE), [kit.config.json](../kit.config.json), dan [.github/ISSUE_TEMPLATE/config.yml](../.github/ISSUE_TEMPLATE/config.yml), sekaligus memperbarui [package.json](../package.json) serta mereset [CHANGELOG.md](../CHANGELOG.md):
 
 ```bash

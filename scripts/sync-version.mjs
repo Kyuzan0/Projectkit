@@ -429,6 +429,12 @@ export function runSyncVersion(options = {}) {
     };
   }
 
+  const required = versionConfig.requiredManifests ?? [];
+  const discovered = new Set(packageFiles.map(file => toPosixRelative(rootDir, file)));
+  if (!Array.isArray(required) || required.some(file => !discovered.has(file))) {
+    const missing = Array.isArray(required) ? required.filter(file => !discovered.has(file)).join(", ") : "requiredManifests";
+    return { exitCode: 1, logs, warnings, errors: ["Periksa manifest wajib yang hilang atau diabaikan: " + missing] };
+  }
   let checkedCount = 0;
   const mismatches = [];
   const syncedPackageDirs = [];
@@ -450,6 +456,9 @@ export function runSyncVersion(options = {}) {
     }
 
     if (typeof packageJson.version !== "string") {
+      if (required.includes(relativePath)) {
+        return { exitCode: 1, logs, warnings, errors: ["Versi wajib diisi di " + relativePath] };
+      }
       warnings.push(`Lewati ${relativePath}: field version tidak tersedia.`);
       continue;
     }
@@ -621,10 +630,10 @@ function parseCliArgs(argv) {
     const arg = argv[i];
     if (arg === "--help" || arg === "-h") {
       help = true;
-    } else if (arg === "--check") {
-      mode = mode === "write" ? "conflict" : "check";
-    } else if (arg === "--write") {
-      mode = mode === "check" ? "conflict" : "write";
+    } else if (["--check", "--write", "--print"].includes(arg)) {
+      const next = arg.slice(2);
+      if (mode && mode !== next) return { error: "Gunakan tepat satu mode." };
+      mode = next;
     } else if (arg === "--root") {
       const next = argv[i + 1];
       if (!next || next.startsWith("-")) {
@@ -641,9 +650,10 @@ function parseCliArgs(argv) {
 }
 
 function printHelp() {
-  console.log(`Penggunaan: node scripts/sync-version.mjs (--check | --write) [--root <dir>]
+  console.log(`Penggunaan: node scripts/sync-version.mjs (--check | --write | --print) [--root <dir>]
 
 Opsi:
+  --print       Cetak versi setelah pemeriksaan sinkronisasi
   --check       Periksa kesesuaian versi tanpa mengubah file
   --write       Sinkronkan versi CHANGELOG.md ke package.json & package-lock.json
   --root <dir>  Direktori akar proyek (default: root repositori)
@@ -665,11 +675,19 @@ if (isDirectRun) {
   }
 
   const result = runSyncVersion({
-    mode: parsedArgs.mode,
+    mode: parsedArgs.mode === "print" ? "check" : parsedArgs.mode,
     rootDir: parsedArgs.rootDir,
   });
 
-  for (const line of result.logs) console.log(line);
+  if (parsedArgs.mode === "print" && !result.exitCode) {
+    if (!result.changelog) {
+      console.error("Pemeriksaan versi dinonaktifkan.");
+      process.exit(1);
+    }
+    console.log(result.changelog.canonicalVersion);
+  } else {
+    for (const line of result.logs) console.log(line);
+  }
   for (const warn of result.warnings) console.warn(warn);
   for (const err of result.errors) console.error(err);
 

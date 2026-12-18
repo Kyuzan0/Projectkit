@@ -10,6 +10,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
 
 ### Added
 
+- Pratinjau interaktif sebelum konfirmasi, validasi ulang input, dan keputusan teknologi di `docs/TECH-STACK.md`.
+- `version:print` dan daftar manifest wajib untuk rilis multi-paket. Inisialisasi tanpa reset mengikuti versi changelog.
+
+- Profil stack dan konfirmasi saat bootstrap, setup environment lokal, pemeriksaan dokumentasi dan variabel, strategi pengujian, serta pembaruan file kit berdasarkan hash.
+
 - Pelacakan pekerjaan di `STATUS.md`, validasi struktur, inisialisasi satu kali, dan panduan pemeriksaan berdasarkan jenis proyek.
 
 - Menambahkan `npm run release:prepare` untuk memindahkan catatan Unreleased ke rilis SemVer baru dan menyinkronkan manifest serta lockfile, dengan dukungan pratinjau.

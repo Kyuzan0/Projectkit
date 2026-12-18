@@ -3,7 +3,7 @@ import { planStack, profiles } from "./profiles.mjs";
 import path from "node:path";
 import readline from "node:readline/promises";
 import { fileURLToPath } from "node:url";
-import { isReleaseVersion, isValidIsoDate } from "./sync-version.mjs";
+import { isReleaseVersion, isValidIsoDate, parseChangelog } from "./sync-version.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const defaultRootDir = path.resolve(scriptDir, "..");
@@ -20,6 +20,7 @@ const TARGET_FILES = [
   "SECURITY.md",
   "LICENSE",
   "docs/RUNBOOK.md",
+  "docs/TECH-STACK.md",
   "docs/planning/BACKLOG.md",
   "kit.config.json",
   ".github/ISSUE_TEMPLATE/config.yml",
@@ -69,7 +70,15 @@ export function runInitProject(options = {}) {
     };
   }
 
-  const version = (options.version ?? "0.1.0").trim();
+  const changelogPath = path.join(rootDir, "CHANGELOG.md");
+  let version = (options.version ?? "0.1.0").trim();
+  if (options.resetChangelog === false && fs.existsSync(changelogPath)) {
+    const parsed = parseChangelog(fs.readFileSync(changelogPath, "utf8"));
+    if (parsed.errors.length || !parsed.canonicalVersion || (options.version && version !== parsed.canonicalVersion)) {
+      return { exitCode: 2, logs: [], errors: ["Periksa CHANGELOG.md dan sesuaikan --version dengan versi kanonikal.", ...parsed.errors] };
+    }
+    version = parsed.canonicalVersion;
+  }
   if (!isReleaseVersion(version)) {
     return {
       exitCode: 2,
@@ -95,7 +104,7 @@ export function runInitProject(options = {}) {
   const dryRun = Boolean(options.dryRun);
   const year = date.slice(0, 4);
   let plan;
-  if (options.stack || options.confirmPlan) {
+  if (options.stack !== undefined || options.tech !== undefined || options.confirmPlan) {
     if (!options.stack || !options.description?.trim() || (!options.confirmPlan && !dryRun)) {
       return { exitCode: 2, logs: [], errors: ["Gunakan --description dan --stack. Setelah diskusi, sertakan --confirm-plan atau tinjau dengan --dry-run."] };
     }
@@ -127,12 +136,14 @@ export function runInitProject(options = {}) {
     const original = fs.readFileSync(absPath, "utf8");
     let next = original;
 
-    if (relPath === "STATUS.md") {
+    if (relPath === "docs/TECH-STACK.md") {
+      next = plan?.template ?? original;
+    } else if (relPath === "STATUS.md") {
       next = original.replace(
         /^# Status — ProjectKit\r?\n<!-- projectkit:initial-status -->[\s\S]*?<!-- \/projectkit:initial-status -->/,
         () => `# Status — ${name}
 
-Diperbarui ${date} · **Direncanakan**
+Diperbarui ${date} · **${plan ? "Berjalan" : "Direncanakan"}**
 
 ## Rencana
 
@@ -140,7 +151,7 @@ Tentukan ruang lingkup dan kriteria penerimaan di [PRD.md](PRD.md).
 
 ## Progres
 
-- [ ] Pilih prioritas pertama.
+${plan ? "- [x] Profil disetujui dan struktur awal dibuat untuk " + plan.selected.join(", ") + ".\n" : ""}- [ ] Pilih prioritas pertama.
 - [ ] Dokumentasikan stack dan perintah kerja di [AGENTS.md](AGENTS.md).
 
 ## Kendala
@@ -179,7 +190,7 @@ Lengkapi PRD dan jalankan \`npm run verify\`.`,
       if (plan && relPath === "AGENTS.md") {
         next = next
           .replace(/<!-- onboarding:start -->[\s\S]*?<!-- onboarding:end -->/, () =>
-            "Lihat [keputusan teknologi](techstack/PROJECT.md) dan [strategi tes](docs/TESTING.md).")
+            "Lihat [keputusan teknologi](docs/TECH-STACK.md) dan [strategi tes](docs/TESTING.md).")
           .replace(/^[{]{2}Jelaskan tujuan proyek.*$/m, () => description)
           .replace("{{app_source_dirs}}: TBD", plan.folders.join(", "));
       }
@@ -257,7 +268,6 @@ Lengkapi PRD dan jalankan \`npm run verify\`.`,
     }
   }
 
-  const changelogPath = path.join(rootDir, "CHANGELOG.md");
   if (resetChangelog) {
     const linkBase = repoUrl || "{{REPO_URL}}";
     const freshChangelog = `# Changelog
@@ -396,14 +406,24 @@ async function promptMissingOptions(opts) {
       return answer || fallback;
     };
 
-    opts.name = await ask("Nama proyek");
+    const required = async (label, valid = Boolean, fallback = "") => {
+      for (;;) {
+        const answer = await ask(label, fallback);
+        if (valid(answer)) return answer;
+        console.log("Isian kosong atau tidak valid. Coba lagi.");
+      }
+    };
+    opts.name = await required("Nama proyek");
     if (!opts.slug && opts.name) {
-      opts.slug = await ask("Slug paket", slugify(opts.name));
+      opts.slug = await required("Slug paket", value => SLUG_PATTERN.test(value), slugify(opts.name));
     }
     if (!opts.description && opts.name) {
-      opts.description = await ask("Proyek tentang apa, untuk siapa, dan fitur utamanya apa");
+      opts.description = await required("Proyek tentang apa, untuk siapa, dan fitur utamanya apa");
     }
-    opts.stack ||= await ask("Profil (pisahkan dengan koma) " + Object.keys(profiles).join(", "));
+    opts.stack ||= await required(
+      "Profil (pisahkan dengan koma) " + Object.keys(profiles).join(", "),
+      value => value.split(",").every(key => Object.hasOwn(profiles, key.trim())),
+    );
     opts.tech ||= await ask("Tech stack, database, target deploy, dan batasan");
     if (!opts.repo) {
       opts.repo = (await ask("URL repositori (opsional)")) || undefined;
@@ -416,7 +436,11 @@ async function promptMissingOptions(opts) {
     }
     console.log([opts.name, opts.description, opts.stack, opts.tech].join(" | "));
     if (!opts.dryRun && !opts.confirmPlan) {
-      opts.confirmPlan = (await ask("Setuju membuat struktur dan memperbarui template termasuk changelog sesuai opsi? (ya/tidak)", "tidak")) === "ya";
+      const preview = runInitProject({ ...opts, dryRun: true });
+      if (preview.exitCode) throw new Error(preview.errors.join("\n"));
+      console.log(preview.logs[0]);
+      console.log(opts.resetChangelog ? "CHANGELOG.md akan direset." : "Riwayat CHANGELOG.md dipertahankan.");
+      opts.confirmPlan = (await ask("Terapkan rencana ini? (ya/tidak)", "tidak")).toLowerCase() === "ya";
       if (!opts.confirmPlan) throw new Error("Inisialisasi dibatalkan tanpa perubahan.");
     }
     if (!opts.stack || !opts.description) throw new Error("Tujuan dan profil wajib diisi.");

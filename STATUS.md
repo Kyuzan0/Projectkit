@@ -1,17 +1,21 @@
 # Status — ProjectKit
 <!-- projectkit:initial-status -->
 
-Diperbarui 2026-12-19 · **Berjalan**
+Diperbarui 2026-12-19 · **Selesai**
 
 ## Rencana
 
-Siapkan serah terima pekerjaan yang konsisten dan panduan pemilihan pemeriksaan sesuai jenis aplikasi.
+Uji terminal interaktif di salinan, pindahkan catatan teknologi ke docs, dan adaptasi versioning Nexora serta Dompetku.
 
 ## Progres
 
-- [ ] Prioritas tinggi — profil stack, diskusi awal, pemeriksaan environment dan dokumentasi.
-- [ ] Prioritas menengah — setup lokal, strategi tes, pembaruan aman.
-- [ ] Uji pada salinan proyek dan verifikasi ulang.
+- [x] Uji konfirmasi, pembatalan, dan validasi input pada terminal Windows.
+- [x] Pindahkan panduan dan tujuan penulisan keputusan teknologi ke docs.
+- [x] Periksa versi kanonikal dan manifest wajib.
+
+- [x] Prioritas tinggi — profil stack, diskusi awal, pemeriksaan environment dan dokumentasi.
+- [x] Prioritas menengah — setup lokal, strategi tes, pembaruan aman.
+- [x] Uji pada salinan proyek dan verifikasi ulang.
 
 - [x] Bandingkan struktur dan perintah proyek lokal dengan ProjectKit.
 - [x] Integrasikan status ke panduan, inisialisasi, dan validasi.
@@ -19,13 +23,18 @@ Siapkan serah terima pekerjaan yang konsisten dan panduan pemilihan pemeriksaan 
 
 ## Kendala
 
-Tidak ada hambatan aktif. Placeholder dan TBD masih perlu diisi saat mengadaptasi kit untuk aplikasi.
+Teratasi. Pemeriksa dokumentasi kini mengenali opsi npm --silent. Tes regresi lulus. Tidak ada kendala aktif.
 
 ## Verifikasi
 
-`npm run verify` lulus dengan 14 tes, pemeriksaan sintaks, dokumen, pemindaian secret dasar, dan versi. Uji salinan STATUS.md memastikan inisialisasi ulang mempertahankan catatan pengguna.
+- Terminal Windows, salinan monorepo — Enter membatalkan tanpa perubahan hash. `npm run kit:init -- --no-reset-changelog` mempertahankan hash changelog. `npm run --silent version:print` menghasilkan 0.1.0. Pratinjau patch menghasilkan 0.1.1 tanpa rilis.
+- `npm run verify` lulus di monorepo dan root (19/19), termasuk uji konflik versi, manifest hilang dan perlindungan catatan stack. `git diff --check` lulus.
+
+`npm run kit:init` interaktif React + Cloudflare berhasil di salinan. `npm run kit:setup`, `npm run kit:env`, dan `npm run verify` lulus (17/17). Dokumen stack, AGENTS dan STATUS diperiksa.
+
+Tes pembaruan mencakup pratinjau, penerapan dan penolakan saat ada modifikasi lokal. Pengujian tidak mencakup instalasi framework atau deploy.
 
 ## Langkah berikutnya
 
-Saat membuat proyek baru, pilih pemeriksaan yang sesuai dari [panduan penerapan](docs/PROJECT-KIT.md#5-referensi-penerapan).
+Untuk proyek turunan, isi [keputusan teknologi](docs/TECH-STACK.md) melalui [profil stack](docs/STACK-PROFILES.md) dan daftarkan manifest wajib setelah paket aplikasi dibuat.
 <!-- /projectkit:initial-status -->

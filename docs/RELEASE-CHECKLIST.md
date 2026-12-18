@@ -4,6 +4,10 @@ Dokumen ini adalah sumber kanonikal prosedur rilis dan aturan Semantic Versionin
 
 ## Sebelum menetapkan versi
 
+- Mengikuti pola satu sumber versi Nexora, gunakan `npm run --silent version:print` untuk nama artefak dan tag. ProjectKit mengambil versi dari CHANGELOG.md dan menolak mencetaknya jika pemeriksaan sinkronisasi gagal. Hentikan proses rilis jika kode keluar bukan nol.
+- Untuk paket yang dirilis bersama seperti web dan worker Dompetku, daftarkan jalur relatif di `versionSync.requiredManifests` dalam kit.config.json, misalnya `["package.json", "web/package.json", "backend-worker/package.json"]`. Gunakan garis miring biasa. Manifest wajib yang hilang, diabaikan, atau tanpa field versi menggagalkan pemeriksaan dan sinkronisasi. Paket lain tetap mengikuti aturan penemuan otomatis.
+- Saat bootstrap dengan `--no-reset-changelog`, pertahankan versi kanonikal. Jika `--version` disertakan, nilainya harus sama. Gunakan `npm run release:prepare -- patch --dry-run` untuk meninjau kenaikan sebelum rilis.
+
 - [ ] Ruang lingkup rilis disepakati dan acceptance criteria terpenuhi.
 - [ ] Tes, lint, typecheck, build, migrasi, dan pemeriksaan keamanan yang relevan lulus.
 - [ ] Perubahan kontrak/API/data memiliki strategi kompatibilitas dan migrasi.

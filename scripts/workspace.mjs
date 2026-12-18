@@ -27,7 +27,7 @@ function checkEnv(file, required) {
 
 function checkDoc(file) {
   const body = read(file);
-  for (const [, command] of body.matchAll(/\bnpm run ([\w:-]+)/g)) {
+  for (const [, command] of body.matchAll(/(?:^\s*|`|&&\s*)npm run (?:--silent +)?([\w:-]+)/gm)) {
     if (!Object.hasOwn(scripts, command)) errors.push(file + " — skrip tidak tersedia: " + command);
   }
   const text = body.replace(/```[\s\S]*?```/g, "").replace(/`[^`\n]+`/g, "");
@@ -40,7 +40,7 @@ function checkDoc(file) {
 }
 
 if (mode === "check") {
-  for (const dir of [".", "docs", "techstack", ".github"]) {
+  for (const dir of [".", "docs", ".github"]) {
     if (!fs.existsSync(dir)) continue;
     for (const entry of fs.readdirSync(dir, { recursive: dir !== ".", withFileTypes: true })) {
       if (entry.isFile() && entry.name.endsWith(".md") && !entry.parentPath.includes("sprints")) {

@@ -104,6 +104,7 @@
     }
   },
   "versionSync": {
+    "requiredManifests": ["package.json"],
     "enabled": true,
     "changelog": "CHANGELOG.md",
     "syncLockfile": true,
