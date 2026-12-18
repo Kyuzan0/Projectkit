@@ -30,6 +30,8 @@ Jalankan baris kedua hanya setelah disetujui. Tambahkan `--no-reset-changelog` j
 
 ## Environment dan dokumentasi
 
+Di root Git, `npm run kit:setup` juga mengaktifkan [versi otomatis](../CONTRIBUTING.md#versi-otomatis-saat-commit). Jika Git baru diinisialisasi kemudian, jalankan `npm run hooks:install`. Sertakan direktori tersembunyi `.githooks` saat menyalin template.
+
 Sesuaikan daftar nama wajib di `environment` dalam [konfigurasi](../kit.config.json) dan sertakan setiap nama dalam file contoh yang sesuai. Gunakan nilai contoh aman atau kosong. `npm run kit:setup` menyalin .env.example dan .dev.vars.example jika ada ke file lokal yang belum ada, lalu memeriksa isian. Isi nilai kosong secara lokal. `npm run kit:env` juga menerima variabel proses yang mengalahkan nilai file.
 
 `npm run kit:docs` mengecek nama di template tanpa membutuhkan secret CI, referensi npm run dan tautan Markdown lokal inline di root, docs dan .github. Arsip sprint, URL eksternal dan fragmen heading tidak diperiksa. Lihat [strategi pengujian](TESTING.md).

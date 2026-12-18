@@ -5,9 +5,13 @@ Diperbarui 2026-12-19 · **Selesai**
 
 ## Rencana
 
-Uji terminal interaktif di salinan, pindahkan catatan teknologi ke docs, dan adaptasi versioning Nexora serta Dompetku.
+Naikkan versi otomatis pada setiap commit melalui Git hook dan uji di salinan terisolasi.
 
 ## Progres
+
+- [x] Tinjau klasifikasi commit Dompetku dan sumber versi tunggal Nexora.
+- [x] Implementasikan pre-commit dan lindungi perubahan yang belum di-stage.
+- [x] Uji commit Git, sinkronisasi versi, dan kondisi gagal di salinan. Aktifkan hook lokal ProjectKit.
 
 - [x] Uji konfirmasi, pembatalan, dan validasi input pada terminal Windows.
 - [x] Pindahkan panduan dan tujuan penulisan keputusan teknologi ke docs.
@@ -23,9 +27,12 @@ Uji terminal interaktif di salinan, pindahkan catatan teknologi ke docs, dan ada
 
 ## Kendala
 
-Teratasi. Pemeriksa dokumentasi kini mengenali opsi npm --silent. Tes regresi lulus. Tidak ada kendala aktif.
+Teratasi. Penulisan melalui commit-msg meninggalkan versi di index. Pre-commit menyertakan versi di HEAD yang benar. Git belum menyediakan pesan pada tahap ini sehingga klasifikasi pesan memakai kit:commit.
 
 ## Verifikasi
+
+- Salinan Git — `npm run kit:setup`, satu commit biasa dan tiga `npm run kit:commit` menghasilkan 0.1.0 → 0.1.1 → 0.2.0 → 0.2.1 → 1.0.0. HEAD dan index diperiksa. `npm run verify` lulus (20/20), termasuk uji rilis manual, konflik hook, lockfile workspace, dan manifest dengan perubahan lokal.
+- Root — `npm run hooks:install` berhasil. `npm run --silent version:print` menghasilkan 0.1.0. `npm run verify` (20/20) dan `git diff --check` lulus. Tidak ada commit pengujian di root.
 
 - Terminal Windows, salinan monorepo — Enter membatalkan tanpa perubahan hash. `npm run kit:init -- --no-reset-changelog` mempertahankan hash changelog. `npm run --silent version:print` menghasilkan 0.1.0. Pratinjau patch menghasilkan 0.1.1 tanpa rilis.
 - `npm run verify` lulus di monorepo dan root (19/19), termasuk uji konflik versi, manifest hilang dan perlindungan catatan stack. `git diff --check` lulus.
@@ -36,5 +43,5 @@ Tes pembaruan mencakup pratinjau, penerapan dan penolakan saat ada modifikasi lo
 
 ## Langkah berikutnya
 
-Untuk proyek turunan, isi [keputusan teknologi](docs/TECH-STACK.md) melalui [profil stack](docs/STACK-PROFILES.md) dan daftarkan manifest wajib setelah paket aplikasi dibuat.
+Pada clone baru, ikuti [panduan aktivasi dan pemilihan versi](CONTRIBUTING.md#versi-otomatis-saat-commit). Tidak ada tugas aktif yang tersisa.
 <!-- /projectkit:initial-status -->

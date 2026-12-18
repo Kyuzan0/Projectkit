@@ -20,7 +20,7 @@ function getNextVersion(current, target) {
   return parts.map((part, index) => index > bumpIndex ? 0n : part).join(".");
 }
 
-function prepareChangelog(changelog, version, date) {
+function prepareChangelog(changelog, version, date, commitNote) {
   const { content, unreleasedLine, canonicalVersion } = changelog;
   if (unreleasedLine < 1) throw new Error(`Tambahkan ## [Unreleased] di ${changelog.name}.`);
 
@@ -28,13 +28,14 @@ function prepareChangelog(changelog, version, date) {
   const lines = content.split(/\r?\n/);
   const headings = stripFencedCodeBlocks(content).split("\n");
   const end = headings.findIndex((line, index) => index >= unreleasedLine && /^##\s/.test(line));
-  const notes = lines.slice(unreleasedLine, end).join(eol)
+  let notes = lines.slice(unreleasedLine, end).join(eol)
     .replace(/^(?:[ \t]*\r?\n)+|(?:\r?\n[ \t]*)+$/g, "");
   const meaningfulNotes = notes
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/^[ \t]*#{3,6} .+$/gm, "")
     .trim();
-  if (meaningfulNotes === "") throw new Error("Isi ## [Unreleased] dengan catatan rilis.");
+  if (meaningfulNotes === "" && commitNote) notes = commitNote;
+  else if (meaningfulNotes === "") throw new Error("Isi ## [Unreleased] dengan catatan rilis.");
 
   lines.splice(unreleasedLine, end - unreleasedLine, "", `## [${version}] - ${date}`, "", notes, "");
 
@@ -53,7 +54,7 @@ function prepareChangelog(changelog, version, date) {
   return lines.join(eol);
 }
 
-export function runPrepareRelease({ target, date, dryRun, rootDir = defaultRootDir }) {
+export function runPrepareRelease({ target, date, dryRun, rootDir = defaultRootDir, commitNote, beforeWrite, afterWrite }) {
   const releaseDate = date ?? new Date().toISOString().slice(0, 10);
   if (!bumpParts.includes(target) && !isReleaseVersion(target)) {
     return { exitCode: 2, errors: ["Gunakan patch, minor, major, atau versi SemVer eksplisit."] };
@@ -80,9 +81,11 @@ export function runPrepareRelease({ target, date, dryRun, rootDir = defaultRootD
       rootDir,
       mode: "write",
       dryRun,
+      beforeWrite,
+      afterWrite,
       changelogUpdate: {
         original: changelog.content,
-        next: prepareChangelog(changelog, version, releaseDate),
+        next: prepareChangelog(changelog, version, releaseDate, commitNote),
       },
     });
   } catch (error) {

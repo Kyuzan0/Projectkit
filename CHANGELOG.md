@@ -8,7 +8,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-18
+
 ### Added
+
+- Hook Git lokal untuk menaikkan versi pada commit, sinkronisasi manifest dan lockfile, serta `kit:commit` untuk pemilihan SemVer berdasarkan Conventional Commits. Hook menolak perubahan versi yang belum di-stage dan menghindari kenaikan ganda saat rilis manual.
 
 - Pratinjau interaktif sebelum konfirmasi, validasi ulang input, dan keputusan teknologi di `docs/TECH-STACK.md`.
 - `version:print` dan daftar manifest wajib untuk rilis multi-paket. Inisialisasi tanpa reset mengikuti versi changelog.
@@ -50,3 +54,37 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
 
 [unreleased]: {{REPO_URL}}/compare/v0.1.0...HEAD
 [0.1.0]: {{REPO_URL}}/releases/tag/v0.1.0
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[unreleased]: {{REPO_URL}}/compare/v0.1.1...HEAD
+[0.1.1]: {{REPO_URL}}/compare/v0.1.0...v0.1.1

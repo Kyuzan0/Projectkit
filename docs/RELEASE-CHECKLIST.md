@@ -16,6 +16,8 @@ Dokumen ini adalah sumber kanonikal prosedur rilis dan aturan Semantic Versionin
 
 ## Menetapkan versi
 
+[Auto-version](../CONTRIBUTING.md#versi-otomatis-saat-commit) menangani commit rutin. Gunakan prosedur berikut untuk menyiapkan versi tertentu sebelum commit. Stage changelog, seluruh manifest, dan lockfile yang berubah bersama-sama supaya hook dapat mengenali rilis yang telah disiapkan.
+
 1. Isi `## [Unreleased]` dengan perubahan yang akan dirilis. Pilih `patch` untuk perbaikan kompatibel, `minor` untuk fitur kompatibel, atau `major` untuk perubahan yang memutus kompatibilitas. [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 2. Jika proyek memakai sinkronisasi versi ProjectKit, pratinjau lalu siapkan rilis.
 

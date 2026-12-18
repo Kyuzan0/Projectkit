@@ -16,6 +16,25 @@ Tipe standar (`@commitlint/config-conventional`): `feat`, `fix`, `docs`, `style`
 
 Untuk perubahan yang memutus kompatibilitas (*breaking change*), tambahkan `!` setelah tipe/scope (mis. `feat(api)!: ubah format respons`) atau sertakan `BREAKING CHANGE:` di footer commit.
 
+## Versi otomatis saat commit
+
+Jalankan `npm run hooks:install` sekali per clone atau gunakan `npm run kit:setup` setelah `git init`. Instalasi mengatur `core.hooksPath` lokal ke `.githooks`. Jika hook lain sudah aktif, integrasikan `node scripts/auto-version.mjs --hook` di akhir pre-commit yang ada dan pertahankan pemeriksaan sebelumnya.
+
+1. Tulis catatan perubahan di `## [Unreleased]`, lalu stage file yang akan disertakan. Periksa `git diff --cached`. Gunakan `git add` dahulu jika ada perubahan manifest, lockfile, konfigurasi kit, atau changelog.
+2. Jalankan `npm run verify`. Pilih salah satu cara commit di bawah. Hook memeriksa sinkronisasi versi, memindahkan catatan ke entri rilis dan menyertakan file versi di commit yang sama. Jika catatan kosong, hook menggunakan subjek dari kit:commit atau keterangan umum.
+3. Cek `npm run version:print` dan `git status --short`. Hook tidak membuat tag, push, atau publikasi.
+
+| Cara commit | Kenaikan |
+| --- | --- |
+| `git commit` biasa dengan perubahan staged, termasuk dokumentasi | patch |
+| `npm run kit:commit -- "fix: perbaiki tampilan"` | patch |
+| `npm run kit:commit -- "feat(web): tambah pencarian"` | minor |
+| `npm run kit:commit -- "feat(api)!: ubah kontrak"` atau footer BREAKING CHANGE | major |
+
+Git menjalankan pre-commit sebelum pesan tersedia. Gunakan kit:commit untuk klasifikasi pesan, atau atur `AUTO_RELEASE_TYPE` ke `patch`, `minor`, atau `major` untuk satu commit. Untuk rilis eksplisit ikuti [checklist rilis](docs/RELEASE-CHECKLIST.md) dan stage semua hasilnya. Versi yang sudah lebih tinggi dari HEAD dipertahankan.
+
+Commit tanpa perubahan staged tidak memicu kenaikan. Hindari commit dengan argumen path. Jika commit batal setelah pre-commit, periksa index dan perubahan versi sebelum mencoba lagi. Untuk mematikan instalasi kit, periksa bahwa `git config --local --get core.hooksPath` masih bernilai `.githooks`, lalu jalankan `git config --local --unset core.hooksPath`.
+
 ## Pull request
 
 PR harus menjelaskan:

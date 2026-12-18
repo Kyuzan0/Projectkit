@@ -1,0 +1,79 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+
+test("real Git commits include the bump, preserve unstaged work and respect manual releases", t => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "projectkit-commit-"));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) {
+    if (/^(GIT_|AUTO_RELEASE_|PROJECTKIT_COMMIT_)/i.test(key)) delete env[key];
+  }
+  env.GIT_CONFIG_GLOBAL = path.join(cwd, "unused-config");
+  env.GIT_CONFIG_NOSYSTEM = "1";
+  const run = (bin, args, status = 0) => {
+    const result = spawnSync(bin, args, { cwd, env, encoding: "utf8" });
+    assert.equal(result.status, status, result.stderr || result.error?.message);
+    return result.stdout.trim();
+  };
+  const git = (...args) => run("git", args);
+  const node = (...args) => run(process.execPath, args);
+  const file = name => path.join(cwd, name);
+  const write = (name, data) => fs.writeFileSync(file(name), data);
+  const version = "0.1.0";
+  fs.mkdirSync(file("web"));
+  for (const dir of ["scripts", ".githooks"]) {
+    fs.cpSync(path.resolve(import.meta.dirname, "../..", dir), file(dir), { recursive: true });
+  }
+  write("CHANGELOG.md", "# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2024-01-01\n");
+  write("package.json", JSON.stringify({ version }));
+  write("web/package.json", JSON.stringify({ version }));
+  write("package-lock.json", JSON.stringify({ version, packages: { "": { version }, web: { version } } }));
+  git("init", "-q");
+  git("config", "user.name", "Kit Test");
+  git("config", "user.email", "kit@example.test");
+  git("config", "core.hooksPath", "other-hooks");
+  run(process.execPath, ["scripts/auto-version.mjs", "--install"], 1);
+  assert.equal(git("config", "core.hooksPath"), "other-hooks");
+  git("config", "--unset", "core.hooksPath");
+  node("scripts/auto-version.mjs", "--install");
+  const checkHead = expected => {
+    assert.equal(git("status", "--porcelain"), "");
+    assert.ok(git("show", "HEAD:CHANGELOG.md").includes("## [" + expected + "]"));
+    for (const manifest of ["package.json", "web/package.json", "package-lock.json"]) {
+      assert.equal(JSON.parse(git("show", "HEAD:" + manifest)).version, expected);
+    }
+    assert.equal(JSON.parse(git("show", "HEAD:package-lock.json")).packages.web.version, expected);
+  };
+  git("add", ".");
+  git("commit", "-qm", "chore: initial");
+  checkHead("0.1.1");
+  const stage = value => {
+    write("README.md", value);
+    git("add", "README.md");
+  };
+  stage("one");
+  node("scripts/auto-version.mjs", "--commit", "feat(web): add dashboard");
+  checkHead("0.2.0");
+  stage("two");
+  node("scripts/auto-version.mjs", "--commit", "feat(api)!: change contract");
+  checkHead("1.0.0");
+  stage("three");
+  const original = fs.readFileSync(file("package.json"), "utf8");
+  write("package.json", original + "  \n");
+  run("git", ["commit", "-qm", "docs: blocked"], 1);
+  assert.equal(fs.readFileSync(file("package.json"), "utf8"), original + "  \n");
+  assert.equal(git("diff", "--cached", "--name-only"), "README.md");
+  write("package.json", original);
+  git("commit", "-qm", "docs: update");
+  checkHead("1.0.1");
+  const changelog = fs.readFileSync(file("CHANGELOG.md"), "utf8");
+  write("CHANGELOG.md", changelog.replace("## [Unreleased]", "## [Unreleased]\n\n- Manual release"));
+  node("scripts/prepare-release.mjs", "minor");
+  git("add", ".");
+  git("commit", "-qm", "chore(release): manual");
+  checkHead("1.1.0");
+});

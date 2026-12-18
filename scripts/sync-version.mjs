@@ -295,7 +295,7 @@ function loadConfig(rootDir) {
   }
 }
 
-function applyVersionChanges(rootDir, changes, changelogPath, changelogContent) {
+function applyVersionChanges(rootDir, changes, changelogPath, changelogContent, afterWrite) {
   const realRoot = fs.realpathSync(rootDir);
   const lockPath = path.join(rootDir, ".projectkit-version.lock");
   const lock = fs.openSync(lockPath, "wx");
@@ -327,6 +327,7 @@ function applyVersionChanges(rootDir, changes, changelogPath, changelogContent) 
       fs.renameSync(file.nextPath, file.target);
       applied.push(file);
     }
+    afterWrite?.(changes);
   } catch (error) {
     const rollbackErrors = [];
     for (const file of applied.reverse()) {
@@ -608,7 +609,8 @@ export function runSyncVersion(options = {}) {
     logs.push(`Semua manifest sudah sinkron pada versi ${canonicalVersion}.`);
   } else if (!options.dryRun) {
     try {
-      applyVersionChanges(rootDir, changes, changelogPath, changelogContent);
+      options.beforeWrite?.(changes);
+      applyVersionChanges(rootDir, changes, changelogPath, changelogContent, options.afterWrite);
     } catch (error) {
       const message = error.code === "EEXIST"
         ? "Sinkronisasi terkunci (.projectkit-version.lock)."
