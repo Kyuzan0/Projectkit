@@ -8,6 +8,35 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-19
+
+### Added
+
+- Menambahkan mekanisme pembersihan konten bawaan ProjectKit pada `kit:init` melalui `scripts/templates.mjs` (menghapus `docs/PROJECT-KIT.md` dan aset visual `docs/assets/` kecuali `--keep-template-assets`, mereset `CHANGELOG.md` & `STATUS.md`, serta mereset `README.md`, `README.id.md`, `PRD.md`, `DESIGN.md`, `docs/planning/BACKLOG.md`, dan `docs/RUNBOOK.md` ke kerangka bersih idempoten yang lolos `kit:check:strict` dan `kit:docs`).
+- Menambahkan `kit.config.schema.json` untuk validasi dan autocomplete konfigurasi kit.
+- Menambahkan profil stack `go`, `python`, dan `desktop` pada `scripts/profiles.mjs`, `docs/STACK-PROFILES.md`, dan `docs/TESTING.md`.
+- Menambahkan dukungan sinkronisasi `package-lock.json` di subfolder serta `versionSync.extraManifests` (`composer.json`, `Cargo.toml`, `pyproject.toml`, dan JSON lain) di `scripts/sync-version.mjs`.
+- Menambahkan `SKIP_AUTO_RELEASE=1`, `AUTO_RELEASE_DRY_RUN=1`, dan `versionSync.skipCommitTypes` pada `scripts/auto-version.mjs`, serta dukungan pembacaan argumen commit di macOS dan multi-level shell parent di `scripts/commit-message.mjs`.
+
+### Changed
+
+- Memperluas cakupan `dependency-review.yml` untuk ekosistem `bun`, Rust (`Cargo`), dan Python (`pyproject.toml`, `requirements*.txt`, `uv.lock`).
+- Memperluas `validation.placeholderScanFiles` di `kit.config.json` dan menyelaraskan `DEFAULT_CONFIG` di `scripts/validate-kit.mjs`.
+- Menjadikan `scripts/update-kit.mjs` mendukung penambahan file baru dari upstream secara aman dengan rollback atomik bila penulisan gagal.
+
+### Fixed
+
+- Menambahkan `secrets: inherit` pada caller job `release.yml` dan `rollback.yml` serta deklarasi `on.workflow_call.secrets.DEPLOY_TOKEN` di `deploy.yml`.
+- Mengubah `release.yml` agar membaca path changelog dinamis dari `kit.config.json` dan men-stage lockfile subfolder; menambahkan guard pesan jelas saat `ROLLBACK_TAG` kosong di `deploy.yml`.
+- Membersihkan tautan `[unreleased]:` duplikat dan baris kosong di `CHANGELOG.md`, menambahkan deteksi duplikat di `parseChangelog()`, menyeragamkan tanggal default lokal di `prepare-release.mjs`, dan memperbaiki edge case `end === -1`.
+- Memperbaiki korupsi karakter `$` di `README.md`/`README.id.md`, menjaga marker `<!-- delivery:start -->` di `docs/DEPLOYMENT.md`, menambahkan validasi input interaktif `platforms`, dan membuat `.projectkit-baseline.json` juga saat `kit:init` tanpa `--stack`.
+- Membuat `pipeline.mjs bundle` idempoten saat `.kit-release` sudah ada dan memperbaiki edge case `workspace.mjs` (`package.json` tanpa `scripts`, blok kode `~~~`, pengecualian folder `docs/planning/sprints`, dan env path kustom).
+
+### Security
+
+- Membuat pemindaian secret di `scripts/validate-kit.mjs` sadar-Git sehingga `.env`/`.dev.vars` lokal yang di-gitignore tidak memblokir `npm run verify`, sekaligus menolak file env sensitif yang ter-track Git.
+- Memperluas aturan deteksi secret (`Google API Key`, `OpenAI / Anthropic API Key`, `Stripe Live Key`, `Slack Token`, `npm Access Token`, `GitLab Token`, dan URI database berkredensial) serta menambahkan peringatan untuk file >512 KB yang dilewati.
+
 ## [0.1.5] - 2026-12-19
 
 ### Changed
@@ -80,43 +109,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
 
 - Menambahkan project kit awal: PRD, design, changelog, instruksi agent, pedoman kontribusi, kebijakan keamanan, ADR, checklist rilis, validasi kit, dan sinkronisasi versi paket.
 
-[unreleased]: {{REPO_URL}}/compare/v0.1.0...HEAD
-[0.1.0]: {{REPO_URL}}/releases/tag/v0.1.0
-[unreleased]: {{REPO_URL}}/compare/v0.1.5...HEAD
+[unreleased]: {{REPO_URL}}/compare/v0.1.6...HEAD
+[0.1.6]: {{REPO_URL}}/compare/v0.1.5...v0.1.6
 [0.1.5]: {{REPO_URL}}/compare/v0.1.4...v0.1.5
 [0.1.4]: {{REPO_URL}}/compare/v0.1.3...v0.1.4
 [0.1.3]: {{REPO_URL}}/compare/v0.1.2...v0.1.3
 [0.1.2]: {{REPO_URL}}/compare/v0.1.1...v0.1.2
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-[unreleased]: {{REPO_URL}}/compare/v0.1.1...HEAD
 [0.1.1]: {{REPO_URL}}/compare/v0.1.0...v0.1.1
+[0.1.0]: {{REPO_URL}}/releases/tag/v0.1.0

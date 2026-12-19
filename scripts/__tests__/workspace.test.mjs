@@ -132,3 +132,32 @@ test("preview and apply kit updates, refuse the entire batch on conflict", t => 
   assert.equal(target.read(doc), "Custom");
   assert.notEqual(target.read("docs/STACK-PROFILES.md"), "Changed");
 });
+
+test("workspace supports new profiles, missing scripts, ~~~ fences, custom env paths, and new upstream kit files", t => {
+  const target = fixture(t);
+  const source = fixture(t);
+  for (const name of ["go", "python", "desktop"]) {
+    assert.ok(Object.hasOwn(profiles, name));
+    assert.ok(planStack(target.dir, name, "Demo").folders.length > 0);
+  }
+  const opts = { rootDir: target.dir, name: "Demo", description: "Demo", stack: "go", confirmPlan: true };
+  assert.equal(runInitProject(opts).exitCode, 0);
+
+  // update-kit safely adds a newly introduced upstream managed file
+  fs.mkdirSync(path.join(source.dir, "docs"), { recursive: true });
+  source.write("docs/VERSIONING.md", "# Versioning\n");
+  const update = target.run("update-kit", source.dir, "--apply");
+  assert.equal(update.status, 0, update.stderr);
+  assert.equal(target.read("docs/VERSIONING.md"), "# Versioning\n");
+
+  // package.json without scripts, ~~~ fenced link, custom nested env path
+  target.write("docs/TESTING.md", "# Testing\n");
+  fs.unlinkSync(target.file("docs/STACK-PROFILES.md"));
+  target.write("package.json", '{"name":"demo","version":"0.1.0"}');
+  target.write("README.md", "~~~md\n[Ignored](nope.md)\n~~~\n");
+  fs.mkdirSync(path.join(target.dir, "apps/api"), { recursive: true });
+  target.write("apps/api/.env.example", "API_KEY=\n");
+  target.write("kit.config.json", JSON.stringify({ environment: { "apps/api/.env": ["API_KEY"] } }));
+  const checkRes = target.run("workspace", "check");
+  assert.equal(checkRes.status, 0, checkRes.stderr);
+});

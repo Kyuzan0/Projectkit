@@ -12,6 +12,9 @@ Gunakan salinan ProjectKit yang bersih. Bahas pengguna, alur utama, data, platfo
 | monorepo | apps/web, apps/api, packages/shared, tests/e2e | Modul terpisah seperti FamilyTree atau Dompetku |
 | extension | extension, native-host, tests/integration | Ekstensi dan aplikasi pendamping seperti Sonara |
 | laravel | app, routes, database/migrations, tests/Feature | Proyek PHP dengan Laravel |
+| go | cmd, internal, tests | CLI atau layanan backend Go |
+| python | src, tests | Layanan, skrip, atau pipeline Python |
+| desktop | src, src-tauri, tests/e2e | Aplikasi desktop Tauri atau Electron |
 | custom | tests | Struktur lain yang disepakati tim |
 
 Gabungkan profil dengan koma untuk menggabungkan direktori di root. Untuk React di dalam monorepo pilih `monorepo` saja dan sebutkan React di `--tech`. Profil menyiapkan direktori dengan .gitkeep dan catatan keputusan. Instalasi framework dan dependency memerlukan persetujuan tersendiri.
@@ -26,7 +29,13 @@ npm run kit:env
 npm run verify
 ```
 
-Jalankan baris kedua hanya setelah disetujui. Tambahkan `--no-reset-changelog` jika riwayat harus dipertahankan. Mode interaktif tanpa argumen meminta konfirmasi. CLI lama tanpa profil tetap tersedia untuk penggantian metadata dan tidak menghapus pertanyaan. Setelah konfirmasi, tinjau docs/TECH-STACK.md, AGENTS.md dan STATUS.md. Ubah keputusan lanjutan secara manual.
+Jalankan baris kedua hanya setelah disetujui. Tambahkan `--no-reset-changelog` jika riwayat harus dipertahankan. Secara otomatis `kit:init` membersihkan konten boilerplate agar proyek dimulai bersih:
+
+- **Dihapus** (kecuali `--keep-template-assets` diberikan): `docs/PROJECT-KIT.md` dan aset visual template di `docs/assets/` (folder kosong ikut dihapus).
+- **Direset riwayatnya**: `CHANGELOG.md` (kecuali `--no-reset-changelog`) dan blok awal `STATUS.md`.
+- **Direset ke kerangka bersih siap diisi agent**: `README.md`, `README.id.md`, `PRD.md`, `DESIGN.md`, `docs/planning/BACKLOG.md`, dan `docs/RUNBOOK.md` (idempoten: tidak menimpa file yang sudah dikustomisasi).
+
+Mode interaktif tanpa argumen menampilkan daftar file yang akan diubah, direset, dan dihapus sebelum konfirmasi. CLI lama tanpa profil tetap tersedia untuk penggantian metadata dan tidak menghapus pertanyaan. Setelah konfirmasi, tinjau docs/TECH-STACK.md, AGENTS.md dan STATUS.md. Ubah keputusan lanjutan secara manual.
 
 ## Pilih CI/CD
 

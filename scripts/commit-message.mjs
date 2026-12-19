@@ -6,8 +6,36 @@ import { spawnSync } from "node:child_process";
 // invoking Git process, never a previous message or the full process list.
 function gitArguments() {
   if (process.platform === "linux") {
-    const args = fs.readFileSync("/proc/" + process.ppid + "/cmdline", "utf8").split("\0");
-    return path.basename(args[0]) === "git" ? args.slice(1, -1) : [];
+    let pid = String(process.ppid);
+    for (let i = 0; i < 3; i++) {
+      const cmdline = fs.readFileSync("/proc/" + pid + "/cmdline", "utf8").split("\0");
+      const name = path.basename(cmdline[0] || "");
+      if (name === "git") return cmdline.slice(1, -1);
+      if (!["sh", "bash", "dash"].includes(name)) return [];
+      const stat = fs.readFileSync("/proc/" + pid + "/stat", "utf8");
+      const afterComm = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+      pid = afterComm[1];
+      if (!pid || pid === "0") return [];
+    }
+    return [];
+  }
+  if (process.platform === "darwin") {
+    let pid = String(process.ppid);
+    for (let i = 0; i < 3; i++) {
+      const res = spawnSync("ps", ["-o", "ppid=,comm=,args=", "-p", pid], {
+        encoding: "utf8", timeout: 5000,
+      });
+      if (res.status !== 0) return [];
+      const line = (res.stdout || "").trim();
+      const m = line.match(/^(\d+)\s+(\S+)\s+([\s\S]+)$/);
+      if (!m) return [];
+      const [, nextPid, comm, fullArgs] = m;
+      const name = path.basename(comm);
+      if (name === "git") return splitWindowsArgs(fullArgs).slice(1);
+      if (!["sh", "bash", "zsh", "dash"].includes(name)) return [];
+      pid = nextPid;
+    }
+    return [];
   }
   if (process.platform !== "win32") return [];
 
@@ -18,7 +46,7 @@ function gitArguments() {
     "for ($i = 0; $i -lt 3; $i++) {",
     "  $p = Get-CimInstance Win32_Process -Filter ('ProcessId=' + $parentId) -ErrorAction Stop",
     "  if ($p.Name -eq 'git.exe') { [Console]::Write($p.CommandLine); break }",
-    "  if ($p.Name -notin @('sh.exe','bash.exe')) { break }",
+    "  if ($p.Name -notin @('sh.exe','bash.exe','dash.exe','cmd.exe','pwsh.exe')) { break }",
     "  $parentId = $p.ParentProcessId",
     "}",
   ].join("\n");
@@ -61,8 +89,25 @@ export function splitWindowsArgs(line) {
   return args;
 }
 
+function findCommitIndex(args) {
+  const valueFlags = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--super-prefix", "--config-env"]);
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (i === 0 && /(?:^|[\\/])git(?:\.exe)?$/i.test(arg)) continue;
+    if (arg === "--") return -1;
+    if (arg === "commit") return i;
+    if (valueFlags.has(arg)) {
+      i++;
+      continue;
+    }
+    if (arg.startsWith("-")) continue;
+    return -1;
+  }
+  return -1;
+}
+
 export function messageFromArgs(args) {
-  const start = args.indexOf("commit");
+  const start = findCommitIndex(args);
   if (start === -1) return "";
   const parts = [];
   for (let i = start + 1; i < args.length; i++) {
@@ -70,10 +115,11 @@ export function messageFromArgs(args) {
     if (arg === "--") break;
     if (arg === "--no-message") parts.length = 0;
     else if (arg.startsWith("--message=")) parts.push(arg.slice(10));
-    else if (arg === "--message" || /^-[aqsv]+m$/.test(arg) || arg === "-m") {
+    else if (arg === "--message" || /^-[a-bd-eg-zA-BD-EG-Z]*m$/.test(arg)) {
       parts.push(args[++i] ?? "");
-    } else if (/^-[aqsv]*m./s.test(arg)) parts.push(arg.replace(/^-[aqsv]*m/, ""));
-    else if (["--author", "--date", "--trailer", "--cleanup", "--template", "-t"].includes(arg)) i++;
+    } else if (/^-[a-bd-eg-zA-BD-EG-Z]*m./s.test(arg)) {
+      parts.push(arg.replace(/^-[a-bd-eg-zA-BD-EG-Z]*m/, ""));
+    } else if (["--author", "--date", "--trailer", "--cleanup", "--template", "-t", "-F", "--file", "-C", "-c", "-u"].includes(arg)) i++;
   }
   return parts.join("\n\n").trim();
 }

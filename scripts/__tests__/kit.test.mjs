@@ -912,3 +912,271 @@ Deskripsi bawaan.
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test("validate-kit: git-aware secret scan ignores gitignored .env, rejects tracked .env, detects new secret rules, and validates config shape", (t) => {
+  const tmpDir = createTempDir();
+  t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
+  createSyntheticBoilerplate(tmpDir);
+
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) if (/^GIT_/i.test(key)) delete env[key];
+  env.GIT_CONFIG_GLOBAL = path.join(tmpDir, "unused-config");
+  env.GIT_CONFIG_NOSYSTEM = "1";
+  const git = (...args) => spawnSync("git", args, { cwd: tmpDir, env, encoding: "utf8" });
+
+  writeFixtureFile(tmpDir, ".gitignore", ".env\n.dev.vars\n");
+  const ghToken = ["ghp", "_", "b".repeat(36)].join("");
+  writeFixtureFile(tmpDir, ".env", `TOKEN=${ghToken}\n`);
+  assert.equal(git("init", "-q").status, 0);
+  assert.equal(git("add", ".gitignore").status, 0);
+
+  // Gitignored local .env with a token must NOT fail validate-kit
+  const okRes = runValidateKit({ rootDir: tmpDir });
+  assert.equal(okRes.exitCode, 0, okRes.errors.join("\n"));
+
+  // Force-tracked .env must fail validate-kit
+  assert.equal(git("add", "-f", ".env").status, 0);
+  const trackedEnvRes = runValidateKit({ rootDir: tmpDir });
+  assert.equal(trackedEnvRes.exitCode, 1);
+  assert.match(trackedEnvRes.errors.join("\n"), /File environment sensitif tidak boleh di-track/);
+  git("rm", "--cached", "-q", ".env");
+
+  // New secret patterns + DB URI placeholder ignored
+  const stripeKey = ["sk", "_live_", "1".repeat(24)].join("");
+  const slackKey = ["xoxb", "-", "1234567890-abcdef"].join("");
+  const npmKey = ["npm", "_", "z".repeat(36)].join("");
+  const gitlabKey = ["glpat", "-", "x".repeat(20)].join("");
+  const googleKey = ["AIza", "A".repeat(35)].join("");
+  const dbReal = "postgres://admin:S3cr3tPassw0rd@db.example.test/app";
+  const dbPlaceholder = "postgres://user:password@localhost/app";
+  writeFixtureFile(
+    tmpDir,
+    "leaks.txt",
+    [stripeKey, slackKey, npmKey, gitlabKey, googleKey, dbReal, dbPlaceholder].join("\n"),
+  );
+  const bigBuf = Buffer.alloc(520 * 1024, "a");
+  fs.writeFileSync(path.join(tmpDir, "big.txt"), bigBuf);
+
+  const cfgPath = path.join(tmpDir, "kit.config.json");
+  const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+  cfg.version = 2;
+  fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
+
+  const leakRes = runValidateKit({ rootDir: tmpDir });
+  assert.equal(leakRes.exitCode, 1);
+  const errText = leakRes.errors.join("\n");
+  assert.match(errText, /Stripe Live Key/);
+  assert.match(errText, /Slack Token/);
+  assert.match(errText, /npm Access Token/);
+  assert.match(errText, /GitLab Token/);
+  assert.match(errText, /Google API Key/);
+  assert.match(errText, /Database URL with Credentials/);
+  assert.match(errText, /field "version" harus bernilai 1/);
+  assert.ok(leakRes.warnings.some((w) => w.includes("big.txt")));
+});
+
+test("sync-version: rejects duplicate [unreleased] links, syncs subfolder lockfile and extraManifests", (t) => {
+  const dup = parseChangelog(
+    "# Changelog\n\n## [Unreleased]\n\n## [1.0.0] - 2026-12-01\n\n[unreleased]: https://x/a\n[unreleased]: https://x/b\n",
+  );
+  assert.ok(dup.errors.some((e) => /duplikat/i.test(e)));
+
+  const tmpDir = createTempDir();
+  t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
+  createSyntheticBoilerplate(tmpDir);
+  writeFixtureFile(
+    tmpDir,
+    "CHANGELOG.md",
+    "# Changelog\n\n## [Unreleased]\n\n## [2.0.0] - 2026-12-19\n\n### Added\n\n- Major.\n",
+  );
+  writeFixtureFile(tmpDir, "web/package.json", '{"name":"web","version":"1.0.0"}\n');
+  writeFixtureFile(
+    tmpDir,
+    "web/package-lock.json",
+    JSON.stringify({ version: "1.0.0", packages: { "": { version: "1.0.0" } } }, null, 2),
+  );
+  writeFixtureFile(tmpDir, "composer.json", '{"name":"acme/app","version":"1.0.0"}\n');
+  writeFixtureFile(tmpDir, "Cargo.toml", '[package]\nname = "app"\nversion = "1.0.0"\n');
+  writeFixtureFile(tmpDir, "pyproject.toml", '[project]\nname = "app"\nversion = "1.0.0"\n');
+  writeFixtureFile(tmpDir, "src-tauri/tauri.conf.json", '{"version":"1.0.0"}\n');
+
+  const cfgPath = path.join(tmpDir, "kit.config.json");
+  const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+  cfg.versionSync.extraManifests = [
+    "composer.json",
+    "Cargo.toml",
+    "pyproject.toml",
+    "src-tauri/tauri.conf.json",
+  ];
+  fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
+
+  const res = runSyncVersion({ rootDir: tmpDir, mode: "write" });
+  assert.equal(res.exitCode, 0, res.errors.join("\n"));
+  assert.equal(JSON.parse(fs.readFileSync(path.join(tmpDir, "web/package-lock.json"), "utf8")).version, "2.0.0");
+  assert.equal(JSON.parse(fs.readFileSync(path.join(tmpDir, "composer.json"), "utf8")).version, "2.0.0");
+  assert.equal(JSON.parse(fs.readFileSync(path.join(tmpDir, "src-tauri/tauri.conf.json"), "utf8")).version, "2.0.0");
+  assert.match(fs.readFileSync(path.join(tmpDir, "Cargo.toml"), "utf8"), /version = "2\.0\.0"/);
+  assert.match(fs.readFileSync(path.join(tmpDir, "pyproject.toml"), "utf8"), /version = "2\.0\.0"/);
+});
+
+test("prepare-release: warns when bumping a prerelease version with patch/minor/major", (t) => {
+  const tmpDir = createTempDir();
+  t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
+  writeFixtureFile(
+    tmpDir,
+    "CHANGELOG.md",
+    "## [Unreleased]\n\n- Next.\n\n## [1.2.3-rc.1] - 2026-12-19\n",
+  );
+  writeFixtureFile(tmpDir, "package.json", '{"version":"1.2.3-rc.1"}\n');
+  const res = runPrepareRelease({ rootDir: tmpDir, target: "patch", dryRun: true });
+  assert.equal(res.exitCode, 0, res.errors.join("\n"));
+  assert.ok(res.warnings.some((w) => /prerelease/i.test(w)));
+});
+
+test("init-project: preserves $-patterns in README, keeps delivery markers, and writes baseline without --stack", (t) => {
+  const tmpDir = createTempDir();
+  t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
+  createSyntheticBoilerplate(tmpDir);
+  writeFixtureFile(
+    tmpDir,
+    "docs/DEPLOYMENT.md",
+    "# Deploy\n\n<!-- delivery:start -->\nstarter\n<!-- delivery:end -->\n",
+  );
+  writeFixtureFile(
+    tmpDir,
+    "README.md",
+    "# ProjectKit\n\n<!-- project-description:start -->\nOld\n<!-- project-description:end -->\n",
+  );
+  const res = runInitProject({
+    rootDir: tmpDir,
+    name: "Price $& Co",
+    description: "Costs $$50 and $'more",
+    stack: "node",
+    confirmPlan: true,
+    release: "draft",
+    platforms: "linux",
+    provider: "none",
+  });
+  assert.equal(res.exitCode, 0, res.errors.join("\n"));
+  const readme = fs.readFileSync(path.join(tmpDir, "README.md"), "utf8");
+  assert.match(readme, /# Price \$& Co/);
+  assert.match(readme, /Costs \$\$50 and \$'more/);
+  const deployDoc = fs.readFileSync(path.join(tmpDir, "docs/DEPLOYMENT.md"), "utf8");
+  assert.match(deployDoc, /<!-- delivery:start -->/);
+  assert.match(deployDoc, /<!-- delivery:end -->/);
+
+  const noStackDir = createTempDir();
+  t.after(() => fs.rmSync(noStackDir, { recursive: true, force: true }));
+  createSyntheticBoilerplate(noStackDir);
+  assert.equal(runInitProject({ rootDir: noStackDir, name: "Meta Only" }).exitCode, 0);
+  assert.ok(fs.existsSync(path.join(noStackDir, ".projectkit-baseline.json")));
+});
+
+test("init-project: full-copy cleanup removes template assets, resets skeletons, passes strict+docs, and is idempotent", (t) => {
+  const copyDir = createTempDir("projectkit-fullcopy-");
+  t.after(() => fs.rmSync(copyDir, { recursive: true, force: true }));
+  fs.cpSync(repoRoot, copyDir, {
+    recursive: true,
+    filter: (src) => {
+      const rel = path.relative(repoRoot, src).split(path.sep).join("/");
+      return !rel.startsWith(".git/") && rel !== ".git" && !rel.startsWith("node_modules");
+    },
+  });
+
+  const opts = {
+    rootDir: copyDir,
+    name: "Acme Portal",
+    slug: "acme-portal",
+    description: "Portal internal untuk tim produk.",
+    stack: "node",
+    tech: "Node.js 22",
+    repo: "https://github.com/acme/portal",
+    securityContact: "security@acme.test",
+    copyrightHolder: "Acme Corp",
+    date: "2026-12-19",
+    confirmPlan: true,
+  };
+
+  // Dry-run reports cleanup plan without modifying or deleting files
+  const dry = runInitProject({ ...opts, dryRun: true });
+  assert.equal(dry.exitCode, 0, dry.errors.join("\n"));
+  assert.ok(dry.cleanup.removed.includes("docs/PROJECT-KIT.md"));
+  assert.ok(dry.cleanup.resetSkeleton.includes("PRD.md"));
+  assert.ok(dry.cleanup.resetContent.includes("CHANGELOG.md"));
+  assert.ok(dry.logs.some((l) => l.includes("menghapus aset/panduan template")));
+  assert.ok(fs.existsSync(path.join(copyDir, "docs/PROJECT-KIT.md")));
+
+  // Actual init cleans boilerplate and keeps core files intact
+  const init = runInitProject(opts);
+  assert.equal(init.exitCode, 0, init.errors.join("\n"));
+  assert.ok(!fs.existsSync(path.join(copyDir, "docs/PROJECT-KIT.md")));
+  assert.ok(!fs.existsSync(path.join(copyDir, "docs/assets")));
+  assert.ok(fs.existsSync(path.join(copyDir, "kit.config.json")));
+  assert.ok(fs.existsSync(path.join(copyDir, "kit.config.schema.json")));
+  assert.ok(fs.existsSync(path.join(copyDir, "scripts/validate-kit.mjs")));
+  assert.ok(fs.existsSync(path.join(copyDir, ".githooks/pre-commit")));
+  assert.ok(fs.existsSync(path.join(copyDir, ".github/workflows/project-health.yml")));
+
+  for (const rel of ["README.md", "README.id.md", "PRD.md", "DESIGN.md", "docs/planning/BACKLOG.md", "docs/RUNBOOK.md"]) {
+    assert.ok(init.cleanup.resetSkeleton.includes(rel), `${rel} should be in resetSkeleton`);
+    const content = fs.readFileSync(path.join(copyDir, rel), "utf8");
+    assert.doesNotMatch(content, /\{\{[^{}\n]+\}\}/, `${rel} should have no remaining placeholders`);
+  }
+
+  const strictCheck = runValidateKit({ rootDir: copyDir, strict: true });
+  assert.equal(strictCheck.exitCode, 0, strictCheck.errors.join("\n"));
+
+  const versionCheck = runSyncVersion({ rootDir: copyDir, mode: "check" });
+  assert.equal(versionCheck.exitCode, 0, versionCheck.errors.join("\n"));
+
+  const docsCheck = spawnSync(process.execPath, ["scripts/workspace.mjs", "check"], {
+    cwd: copyDir,
+    encoding: "utf8",
+  });
+  assert.equal(docsCheck.status, 0, docsCheck.stderr || docsCheck.stdout);
+
+  // Idempotency: customized docs must not be overwritten on subsequent init
+  const customPrd = "# PRD — Custom\n\n## 5. Kebutuhan fungsional\n\nFR-1\n\n## 7. Metrik keberhasilan\n\nM-1\n";
+  fs.writeFileSync(path.join(copyDir, "PRD.md"), customPrd, "utf8");
+  const second = runInitProject({
+    rootDir: copyDir,
+    name: "Renamed",
+    description: opts.description,
+    resetChangelog: false,
+  });
+  assert.equal(second.exitCode, 0, second.errors.join("\n"));
+  assert.equal(fs.readFileSync(path.join(copyDir, "PRD.md"), "utf8"), customPrd);
+  assert.equal(second.cleanup.resetSkeleton.includes("PRD.md"), false);
+});
+
+test("init-project: --keep-template-assets preserves boilerplate guide and assets, and ignores custom asset files", (t) => {
+  const keepDir = createTempDir("projectkit-keep-");
+  t.after(() => fs.rmSync(keepDir, { recursive: true, force: true }));
+  writeFixtureFile(keepDir, "docs/PROJECT-KIT.md", "# Guide\n");
+  writeFixtureFile(keepDir, "docs/assets/logo.svg", "<svg/>\n");
+  writeFixtureFile(keepDir, "docs/assets/custom.svg", "<svg>custom</svg>\n");
+  writeFixtureFile(keepDir, "AGENTS.md", "# AGENTS\n- `docs/`: panduan ([PROJECT-KIT.md](docs/PROJECT-KIT.md)), dan aset visual (`docs/assets/`)\n");
+  writeFixtureFile(keepDir, "kit.config.json", '{"version":1,"project":{}}\n');
+  writeFixtureFile(keepDir, "package.json", '{"name":"projectkit","version":"0.1.0"}\n');
+
+  const res = runInitProject({
+    rootDir: keepDir,
+    name: "Keep Assets App",
+    keepTemplateAssets: true,
+  });
+  assert.equal(res.exitCode, 0, res.errors.join("\n"));
+  assert.deepEqual(res.cleanup.removed, []);
+  assert.ok(fs.existsSync(path.join(keepDir, "docs/PROJECT-KIT.md")));
+  assert.ok(fs.existsSync(path.join(keepDir, "docs/assets/logo.svg")));
+  assert.ok(fs.existsSync(path.join(keepDir, "docs/assets/custom.svg")));
+
+  // Without flag, only template files are removed; custom.svg and non-empty docs/assets stay
+  const cleanRes = runInitProject({
+    rootDir: keepDir,
+    name: "Keep Assets App",
+  });
+  assert.equal(cleanRes.exitCode, 0, cleanRes.errors.join("\n"));
+  assert.ok(!fs.existsSync(path.join(keepDir, "docs/PROJECT-KIT.md")));
+  assert.ok(!fs.existsSync(path.join(keepDir, "docs/assets/logo.svg")));
+  assert.ok(fs.existsSync(path.join(keepDir, "docs/assets/custom.svg")));
+});

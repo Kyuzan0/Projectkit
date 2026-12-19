@@ -52,7 +52,8 @@ function bundle(config, platform) {
     .join("\n").split(/^\[unreleased\]:/im)[0].trim();
   if (!notes) throw new Error("Catatan rilis kosong.");
   const out = ".kit-release";
-  fs.mkdirSync(out);
+  fs.rmSync(out, { recursive: true, force: true });
+  fs.mkdirSync(out, { recursive: true });
   const file = out + "/project-" + tag + "-" + platform + ".tar.gz";
   const dir = config.release.artifactDir;
   const built = !!read("package.json").scripts?.build;

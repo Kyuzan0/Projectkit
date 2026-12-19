@@ -11,6 +11,9 @@ on:
       rollback:
         type: boolean
         default: false
+    secrets:
+      DEPLOY_TOKEN:
+        required: false
   workflow_dispatch:
     inputs:
       tag:
@@ -81,6 +84,10 @@ jobs:
           }
           fetch_asset "$TAG" .kit-download
           if [[ "$RECOVER" == true ]]; then
+            if [[ -z "$PREVIOUS" ]]; then
+              echo "::error::ROLLBACK_TAG environment variable wajib diisi sebelum mengaktifkan autoRollback." >&2
+              exit 1
+            fi
             [[ "$PREVIOUS" != "$TAG" ]]
             fetch_asset "$PREVIOUS" .kit-previous
           fi

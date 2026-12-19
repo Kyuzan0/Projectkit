@@ -10,6 +10,9 @@ Pilih baris sesuai [profil](STACK-PROFILES.md). Isi perintah nyata di AGENTS.md 
 | monorepo | Tes per paket dan kontrak web/API | Versi kontrak berbeda, migrasi gagal di database sementara |
 | laravel | Feature test dan migrasi pada database uji | Validasi gagal, akses lintas pengguna ditolak, rollback |
 | extension | Pertukaran pesan dengan native host | Izin dicabut, host tidak terpasang, pesan tidak valid |
+| go | `go test ./...` untuk layanan/handler | Timeout context, input tidak valid, error dependensi |
+| python | `pytest` untuk logika inti dan CLI | Dependency hilang, input rusak, exit code nonzero |
+| desktop | Build UI + pengujian alur inti aplikasi | IPC gagal, izin OS ditolak, pembaruan artefak rusak |
 | custom | Alur utama sesuai PRD | Pemulihan setelah kegagalan dependensi |
 
 ## Isian proyek

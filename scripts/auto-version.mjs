@@ -35,7 +35,31 @@ function check(result) {
   return result;
 }
 
+function loadVersionSyncConfig() {
+  if (!fs.existsSync("kit.config.json")) return {};
+  try {
+    return JSON.parse(fs.readFileSync("kit.config.json", "utf8")).versionSync ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function isIgnoredManifest(relPath, versionConfig) {
+  const ignoredDirs = new Set(versionConfig.ignoredDirectories ?? []);
+  const ignoredPaths = versionConfig.ignoredPaths ?? [];
+  const parts = relPath.split("/");
+  if (parts.slice(0, -1).some(part => ignoredDirs.has(part))) return true;
+  return ignoredPaths.some(entry => {
+    const clean = entry.replace(/^\.?\//, "").replace(/\/+$/, "");
+    return relPath === clean || relPath.startsWith(clean + "/");
+  });
+}
+
 function bump() {
+  if (process.env.SKIP_AUTO_RELEASE === "1") {
+    console.log("[auto-version] Dilewati karena SKIP_AUTO_RELEASE=1.");
+    return;
+  }
   if (!git("diff", "--cached", "--name-only", "-z")) return;
   const message = process.env.PROJECTKIT_COMMIT_MESSAGE || nativeMessage();
   const requested = process.env.AUTO_RELEASE_TYPE;
@@ -45,6 +69,21 @@ function bump() {
   const subject = message.split(/\r?\n/)[0];
   const breaking = /^\w+(?:\([^)]+\))?!:/.test(subject) || /^BREAKING[ -]CHANGE:/m.test(message);
   const feature = /^feat(?:\([^)]+\))?:/i.test(subject);
+  const versionConfig = loadVersionSyncConfig();
+  if (!requested) {
+    if (/^(?:Merge |Revert |fixup! |squash! |chore\(release\):|release:)/i.test(subject)) {
+      console.log("[auto-version] Dilewati untuk commit non-rilis.");
+      return;
+    }
+    const skipTypes = Array.isArray(versionConfig.skipCommitTypes)
+      ? versionConfig.skipCommitTypes.map(t => String(t).toLowerCase())
+      : [];
+    const typeMatch = subject.match(/^([a-z]+)(?:\([^)]+\))?:/i);
+    if (!breaking && typeMatch && skipTypes.includes(typeMatch[1].toLowerCase())) {
+      console.log("[auto-version] Dilewati untuk tipe commit: " + typeMatch[1].toLowerCase());
+      return;
+    }
+  }
   const target = requested || (breaking ? "major" : feature ? "minor" : "patch");
   if (!message && !requested) console.warn("[auto-version] Pesan belum tersedia. Gunakan patch.");
   const section = feature ? "Added" : /^fix(?:\([^)]+\))?:/i.test(subject) ? "Fixed" : "Changed";
@@ -55,8 +94,8 @@ function bump() {
   const { changelog } = check(runSyncVersion({ rootDir, mode: "check" }));
   if (!changelog) throw new Error("Sinkronisasi versi tidak aktif.");
   const config = "kit.config.json";
-  const unstaged = new Set(git("diff", "--name-only", "--no-renames", "-z").split("\0"));
-  const tracked = new Set(git("ls-files", "-z").split("\0"));
+  const unstaged = new Set(git("diff", "--name-only", "--no-renames", "-z").split("\0").filter(Boolean));
+  const tracked = new Set(git("ls-files", "-z").split("\0").filter(Boolean));
   function guard(file) {
     if (!tracked.has(file) || unstaged.has(file)) {
       throw new Error("Periksa dan stage perubahan terlebih dahulu: " + file);
@@ -65,7 +104,9 @@ function bump() {
   guard(changelog.name);
   if (tracked.has(config) || fs.existsSync(config)) guard(config);
   for (const file of unstaged) {
-    if (/(^|\/)package(-lock)?\.json$/.test(file)) guard(file);
+    if (/(^|\/)package(-lock)?\.json$/.test(file) && !isIgnoredManifest(file, versionConfig)) {
+      guard(file);
+    }
   }
 
   const previous = spawnSync("git", ["show", "HEAD:" + changelog.name], { encoding: "utf8" });
@@ -82,19 +123,20 @@ function bump() {
   }
 
   const note = subject || "Pembaruan proyek (" + target + ").";
+  const dryRun = process.env.AUTO_RELEASE_DRY_RUN === "1";
   const result = check(runPrepareRelease({
-    rootDir, target,
+    rootDir, target, dryRun,
     commitNote: "### " + section + "\n\n- " + note.replaceAll("<", "&lt;").replaceAll(">", "&gt;"),
-    beforeWrite(changes) {
+    beforeWrite: dryRun ? undefined : changes => {
       for (const change of changes) guard(relative(change.path));
     },
-    afterWrite(changes) {
+    afterWrite: dryRun ? undefined : changes => {
       check(runSyncVersion({ rootDir, mode: "check" }));
       const files = changes.map(change => relative(change.path));
       git("--literal-pathspecs", "add", "--", ...files);
     },
   }));
-  console.log(result.logs.join("\n"));
+  console.log((dryRun ? "[auto-version --dry-run] " : "") + result.logs.join("\n"));
 }
 
 try {
