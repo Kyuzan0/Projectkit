@@ -5,6 +5,20 @@ import path from "node:path";
 import readline from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { getLocalIsoDate, isReleaseVersion, isValidIsoDate, parseChangelog } from "./sync-version.mjs";
+import {
+  TEMPLATE_REMOVE_FILES,
+  buildBacklogSkeleton,
+  buildDesignSkeleton,
+  buildPrdSkeleton,
+  buildReadmeEn,
+  buildReadmeId,
+  buildRunbookSkeleton,
+  isBoilerplateBacklog,
+  isBoilerplateDesign,
+  isBoilerplatePrd,
+  isBoilerplateReadme,
+  isBoilerplateRunbook,
+} from "./templates.mjs";
 import { baseline } from "./update-kit.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -96,6 +110,7 @@ export function runInitProject(options = {}) {
   const securityContact = options.securityContact?.trim() ?? null;
   const copyrightHolder = options.copyrightHolder?.trim() ?? null;
   const resetChangelog = options.resetChangelog !== false;
+  const keepTemplateAssets = Boolean(options.keepTemplateAssets);
   const dryRun = Boolean(options.dryRun);
   const year = date.slice(0, 4);
   let plan;
@@ -128,6 +143,7 @@ export function runInitProject(options = {}) {
 
   const logs = [];
   const updatedFiles = [];
+  const cleanup = { removed: [], resetContent: [], resetSkeleton: [] };
 
   for (const relPath of TARGET_FILES) {
     const absPath = path.join(rootDir, relPath);
@@ -171,7 +187,7 @@ export function runInitProject(options = {}) {
       } else if (relPath === "docs/TECH-STACK.md" && plan?.template) {
         next = plan.template;
       } else if (relPath === "STATUS.md") {
-        next = original.replace(
+        const replaced = original.replace(
           /^# Status — ProjectKit\r?\n<!-- projectkit:initial-status -->[\s\S]*?<!-- \/projectkit:initial-status -->/,
           () => `# Status — ${name}
 
@@ -198,18 +214,47 @@ Belum dijalankan untuk proyek baru.
 
 Lengkapi PRD dan jalankan \`npm run verify\`.`,
         );
+        if (replaced !== original) {
+          cleanup.resetContent.push(relPath);
+          next = replaced;
+        }
+      } else if (relPath === "README.md" && isBoilerplateReadme(original)) {
+        next = buildReadmeEn({ name, description });
+        cleanup.resetSkeleton.push(relPath);
+      } else if (relPath === "README.id.md" && isBoilerplateReadme(original)) {
+        next = buildReadmeId({ name, description });
+        cleanup.resetSkeleton.push(relPath);
+      } else if (relPath === "PRD.md" && isBoilerplatePrd(original)) {
+        next = buildPrdSkeleton({ name, description, date });
+        cleanup.resetSkeleton.push(relPath);
+      } else if (relPath === "DESIGN.md" && isBoilerplateDesign(original)) {
+        next = buildDesignSkeleton({ name, date });
+        cleanup.resetSkeleton.push(relPath);
+      } else if (relPath === "docs/planning/BACKLOG.md" && isBoilerplateBacklog(original)) {
+        next = buildBacklogSkeleton({ name, date });
+        cleanup.resetSkeleton.push(relPath);
+      } else if (relPath === "docs/RUNBOOK.md" && isBoilerplateRunbook(original)) {
+        next = buildRunbookSkeleton({ name, securityContact });
+        cleanup.resetSkeleton.push(relPath);
       }
 
       for (const [token, value] of replacements.entries()) {
         next = next.split(token).join(value);
       }
 
-      if (plan && relPath === "AGENTS.md") {
-        next = next
-          .replace(/<!-- onboarding:start -->[\s\S]*?<!-- onboarding:end -->/, () =>
-            "Lihat [keputusan teknologi](docs/TECH-STACK.md) dan [strategi tes](docs/TESTING.md).")
-          .replace(/^[{]{2}Jelaskan tujuan proyek.*$/m, () => description)
-          .replace("{{app_source_dirs}}: TBD", () => plan.folders.join(", "));
+      if (relPath === "AGENTS.md") {
+        next = next.replace(/^[{]{2}Jelaskan tujuan proyek.*$/m, () => description);
+        if (plan) {
+          next = next
+            .replace(/<!-- onboarding:start -->[\s\S]*?<!-- onboarding:end -->/, () =>
+              "Lihat [keputusan teknologi](docs/TECH-STACK.md) dan [strategi tes](docs/TESTING.md).")
+            .replace("{{app_source_dirs}}: TBD", () => plan.folders.join(", "));
+        }
+        if (!keepTemplateAssets) {
+          next = next
+            .replace("panduan ([PROJECT-KIT.md](docs/PROJECT-KIT.md)), ", "")
+            .replace(", dan aset visual (`docs/assets/`)", "");
+        }
       }
       if (relPath === "README.md" || relPath === "README.id.md") {
         next = next
@@ -307,6 +352,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
 [${version}]: ${linkBase}/releases/tag/v${version}
 `;
     updatedFiles.push("CHANGELOG.md");
+    cleanup.resetContent.push("CHANGELOG.md");
     if (!dryRun) {
       fs.writeFileSync(changelogPath, freshChangelog, "utf8");
     }
@@ -342,12 +388,38 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
       }
     }
   }
+  if (!keepTemplateAssets) {
+    for (const relPath of TEMPLATE_REMOVE_FILES) {
+      const absPath = path.join(rootDir, relPath);
+      const stat = fs.lstatSync(absPath, { throwIfNoEntry: false });
+      if (!stat || !stat.isFile()) continue;
+      cleanup.removed.push(relPath);
+      if (!dryRun) {
+        fs.unlinkSync(absPath);
+      }
+    }
+    const assetsDir = path.join(rootDir, "docs/assets");
+    if (!dryRun && fs.existsSync(assetsDir) && fs.readdirSync(assetsDir).length === 0) {
+      fs.rmdirSync(assetsDir);
+    }
+  }
+
   const modeLabel = dryRun ? "[dry-run] Akan memperbarui" : "Berhasil memperbarui";
+  const actionLabel = dryRun ? "Akan " : "";
   logs.push(`${modeLabel} ${updatedFiles.length} file: ${updatedFiles.join(", ")}`);
+  if (cleanup.resetSkeleton.length > 0) {
+    logs.push(`${actionLabel}mereset ke kerangka bersih: ${cleanup.resetSkeleton.join(", ")}`);
+  }
+  if (cleanup.resetContent.length > 0) {
+    logs.push(`${actionLabel}mengosongkan/mereset riwayat: ${cleanup.resetContent.join(", ")}`);
+  }
+  if (cleanup.removed.length > 0) {
+    logs.push(`${actionLabel}menghapus aset/panduan template: ${cleanup.removed.join(", ")}`);
+  }
   if (plan) logs.push("CI/CD " + JSON.stringify(plan.delivery));
   logs.push("Langkah berikutnya: jalankan `npm run kit:check` dan `npm run kit:check:strict`.");
 
-  return { exitCode: 0, logs, errors: [], updatedFiles };
+  return { exitCode: 0, logs, errors: [], updatedFiles, cleanup };
 }
 
 function parseCliArgs(argv) {
@@ -390,6 +462,8 @@ function parseCliArgs(argv) {
       opts.resetChangelog = true;
     } else if (arg === "--no-reset-changelog") {
       opts.resetChangelog = false;
+    } else if (arg === "--keep-template-assets") {
+      opts.keepTemplateAssets = true;
     } else if (valueFlags.has(arg)) {
       const next = argv[i + 1];
       if (!next || next.startsWith("--")) {
@@ -427,6 +501,7 @@ Opsi:
   --version <X.Y.Z>           Versi awal (default: 0.1.0)
   --date <YYYY-MM-DD>         Tanggal inisialisasi (default: hari ini)
   --no-reset-changelog        Jangan reset CHANGELOG.md
+  --keep-template-assets      Pertahankan docs/PROJECT-KIT.md dan docs/assets/
   --dry-run                   Tampilkan ringkasan tanpa menulis file
   --root <dir>                Direktori akar proyek
   -h, --help                  Tampilkan bantuan ini`);
@@ -494,7 +569,7 @@ async function promptMissingOptions(opts) {
     if (!opts.dryRun && !opts.confirmPlan) {
       const preview = runInitProject({ ...opts, dryRun: true });
       if (preview.exitCode) throw new Error(preview.errors.join("\n"));
-      console.log(preview.logs[0]);
+      for (const line of preview.logs.slice(0, -1)) console.log(line);
       console.log(opts.resetChangelog ? "CHANGELOG.md akan direset." : "Riwayat CHANGELOG.md dipertahankan.");
       opts.confirmPlan = (await ask("Terapkan rencana ini? (ya/tidak)", "tidak")).toLowerCase() === "ya";
       if (!opts.confirmPlan) throw new Error("Inisialisasi dibatalkan tanpa perubahan.");

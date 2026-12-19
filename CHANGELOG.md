@@ -10,6 +10,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
 
 ### Added
 
+- Menambahkan mekanisme pembersihan konten bawaan ProjectKit pada `kit:init` melalui `scripts/templates.mjs` (menghapus `docs/PROJECT-KIT.md` dan aset visual `docs/assets/` kecuali `--keep-template-assets`, mereset `CHANGELOG.md` & `STATUS.md`, serta mereset `README.md`, `README.id.md`, `PRD.md`, `DESIGN.md`, `docs/planning/BACKLOG.md`, dan `docs/RUNBOOK.md` ke kerangka bersih idempoten yang lolos `kit:check:strict` dan `kit:docs`).
 - Menambahkan `kit.config.schema.json` untuk validasi dan autocomplete konfigurasi kit.
 - Menambahkan profil stack `go`, `python`, dan `desktop` pada `scripts/profiles.mjs`, `docs/STACK-PROFILES.md`, dan `docs/TESTING.md`.
 - Menambahkan dukungan sinkronisasi `package-lock.json` di subfolder serta `versionSync.extraManifests` (`composer.json`, `Cargo.toml`, `pyproject.toml`, dan JSON lain) di `scripts/sync-version.mjs`.

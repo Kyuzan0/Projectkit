@@ -9,6 +9,7 @@ Terapkan perbaikan audit internal, penguatan validasi/keamanan, dan peningkatan 
 
 ## Progres
 
+- [x] Mekanisme pembersihan file konten bawaan ProjectKit di `kit:init` melalui `scripts/templates.mjs` (penghapusan aset/panduan template, reset riwayat `CHANGELOG.md`/`STATUS.md`, reset kerangka bersih idempoten `README.md`, `README.id.md`, `PRD.md`, `DESIGN.md`, `docs/planning/BACKLOG.md`, `docs/RUNBOOK.md`, serta flag `--keep-template-assets`).
 - [x] Perbaikan workflow GitHub Actions (`secrets: inherit`, deklarasi `DEPLOY_TOKEN`, path changelog dinamis, guard `ROLLBACK_TAG` kosong, dan perluasan `dependency-review.yml`).
 - [x] Pembersihan `CHANGELOG.md`, deteksi tautan `[unreleased]:` duplikat, penyelarasan tanggal lokal di `prepare-release.mjs`, perbaikan `end === -1`, peringatan bump prerelease, dukungan subfolder `package-lock.json`, serta `versionSync.extraManifests`.
 - [x] Pembuatan `kit.config.schema.json`, perluasan `placeholderScanFiles`, penyelarasan `DEFAULT_CONFIG`, pemindaian secret sadar-Git, dan penambahan aturan deteksi secret.
@@ -45,6 +46,7 @@ Workflow baru belum dijalankan di GitHub atau hosting eksternal. Runner lintas O
 
 ## Verifikasi
 
+- `npm run verify` lulus (`check:scripts` 12/12, `kit:test` **32/32** pass, `0` fail, `0` skipped, `kit:check` lulus, `kit:docs` lulus, `kit:ci` lulus). Termasuk uji salinan penuh `kit:init` yang lulus `kit:check:strict`, `version:check`, `workspace.mjs check`, dan uji idempotensi/`--keep-template-assets`.
 - `npm run verify` lulus (`check:scripts` 11/11, `kit:test` **30/30** pass, `0` fail, `0` skipped, `kit:check` lulus, `kit:docs` lulus, `kit:ci` lulus).
 - `npm run verify` lulus di root dan dua salinan (24/24). Lima workflow lolos actionlint 1.7.7 dan 14 blok perintah lolos bash -n. `git diff --check` lulus.
 - Salinan ekstensi — inisialisasi noninteraktif, matriks Linux/Windows/macOS, manifest release.json, arsip sumber dan checksum diverifikasi secara lokal. Tidak ada publikasi eksternal atau penulisan ke hosting.

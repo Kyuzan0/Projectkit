@@ -1071,3 +1071,112 @@ test("init-project: preserves $-patterns in README, keeps delivery markers, and 
   assert.equal(runInitProject({ rootDir: noStackDir, name: "Meta Only" }).exitCode, 0);
   assert.ok(fs.existsSync(path.join(noStackDir, ".projectkit-baseline.json")));
 });
+
+test("init-project: full-copy cleanup removes template assets, resets skeletons, passes strict+docs, and is idempotent", (t) => {
+  const copyDir = createTempDir("projectkit-fullcopy-");
+  t.after(() => fs.rmSync(copyDir, { recursive: true, force: true }));
+  fs.cpSync(repoRoot, copyDir, {
+    recursive: true,
+    filter: (src) => {
+      const rel = path.relative(repoRoot, src).split(path.sep).join("/");
+      return !rel.startsWith(".git/") && rel !== ".git" && !rel.startsWith("node_modules");
+    },
+  });
+
+  const opts = {
+    rootDir: copyDir,
+    name: "Acme Portal",
+    slug: "acme-portal",
+    description: "Portal internal untuk tim produk.",
+    stack: "node",
+    tech: "Node.js 22",
+    repo: "https://github.com/acme/portal",
+    securityContact: "security@acme.test",
+    copyrightHolder: "Acme Corp",
+    date: "2026-12-19",
+    confirmPlan: true,
+  };
+
+  // Dry-run reports cleanup plan without modifying or deleting files
+  const dry = runInitProject({ ...opts, dryRun: true });
+  assert.equal(dry.exitCode, 0, dry.errors.join("\n"));
+  assert.ok(dry.cleanup.removed.includes("docs/PROJECT-KIT.md"));
+  assert.ok(dry.cleanup.resetSkeleton.includes("PRD.md"));
+  assert.ok(dry.cleanup.resetContent.includes("CHANGELOG.md"));
+  assert.ok(dry.logs.some((l) => l.includes("menghapus aset/panduan template")));
+  assert.ok(fs.existsSync(path.join(copyDir, "docs/PROJECT-KIT.md")));
+
+  // Actual init cleans boilerplate and keeps core files intact
+  const init = runInitProject(opts);
+  assert.equal(init.exitCode, 0, init.errors.join("\n"));
+  assert.ok(!fs.existsSync(path.join(copyDir, "docs/PROJECT-KIT.md")));
+  assert.ok(!fs.existsSync(path.join(copyDir, "docs/assets")));
+  assert.ok(fs.existsSync(path.join(copyDir, "kit.config.json")));
+  assert.ok(fs.existsSync(path.join(copyDir, "kit.config.schema.json")));
+  assert.ok(fs.existsSync(path.join(copyDir, "scripts/validate-kit.mjs")));
+  assert.ok(fs.existsSync(path.join(copyDir, ".githooks/pre-commit")));
+  assert.ok(fs.existsSync(path.join(copyDir, ".github/workflows/project-health.yml")));
+
+  for (const rel of ["README.md", "README.id.md", "PRD.md", "DESIGN.md", "docs/planning/BACKLOG.md", "docs/RUNBOOK.md"]) {
+    assert.ok(init.cleanup.resetSkeleton.includes(rel), `${rel} should be in resetSkeleton`);
+    const content = fs.readFileSync(path.join(copyDir, rel), "utf8");
+    assert.doesNotMatch(content, /\{\{[^{}\n]+\}\}/, `${rel} should have no remaining placeholders`);
+  }
+
+  const strictCheck = runValidateKit({ rootDir: copyDir, strict: true });
+  assert.equal(strictCheck.exitCode, 0, strictCheck.errors.join("\n"));
+
+  const versionCheck = runSyncVersion({ rootDir: copyDir, mode: "check" });
+  assert.equal(versionCheck.exitCode, 0, versionCheck.errors.join("\n"));
+
+  const docsCheck = spawnSync(process.execPath, ["scripts/workspace.mjs", "check"], {
+    cwd: copyDir,
+    encoding: "utf8",
+  });
+  assert.equal(docsCheck.status, 0, docsCheck.stderr || docsCheck.stdout);
+
+  // Idempotency: customized docs must not be overwritten on subsequent init
+  const customPrd = "# PRD — Custom\n\n## 5. Kebutuhan fungsional\n\nFR-1\n\n## 7. Metrik keberhasilan\n\nM-1\n";
+  fs.writeFileSync(path.join(copyDir, "PRD.md"), customPrd, "utf8");
+  const second = runInitProject({
+    rootDir: copyDir,
+    name: "Renamed",
+    description: opts.description,
+    resetChangelog: false,
+  });
+  assert.equal(second.exitCode, 0, second.errors.join("\n"));
+  assert.equal(fs.readFileSync(path.join(copyDir, "PRD.md"), "utf8"), customPrd);
+  assert.equal(second.cleanup.resetSkeleton.includes("PRD.md"), false);
+});
+
+test("init-project: --keep-template-assets preserves boilerplate guide and assets, and ignores custom asset files", (t) => {
+  const keepDir = createTempDir("projectkit-keep-");
+  t.after(() => fs.rmSync(keepDir, { recursive: true, force: true }));
+  writeFixtureFile(keepDir, "docs/PROJECT-KIT.md", "# Guide\n");
+  writeFixtureFile(keepDir, "docs/assets/logo.svg", "<svg/>\n");
+  writeFixtureFile(keepDir, "docs/assets/custom.svg", "<svg>custom</svg>\n");
+  writeFixtureFile(keepDir, "AGENTS.md", "# AGENTS\n- `docs/`: panduan ([PROJECT-KIT.md](docs/PROJECT-KIT.md)), dan aset visual (`docs/assets/`)\n");
+  writeFixtureFile(keepDir, "kit.config.json", '{"version":1,"project":{}}\n');
+  writeFixtureFile(keepDir, "package.json", '{"name":"projectkit","version":"0.1.0"}\n');
+
+  const res = runInitProject({
+    rootDir: keepDir,
+    name: "Keep Assets App",
+    keepTemplateAssets: true,
+  });
+  assert.equal(res.exitCode, 0, res.errors.join("\n"));
+  assert.deepEqual(res.cleanup.removed, []);
+  assert.ok(fs.existsSync(path.join(keepDir, "docs/PROJECT-KIT.md")));
+  assert.ok(fs.existsSync(path.join(keepDir, "docs/assets/logo.svg")));
+  assert.ok(fs.existsSync(path.join(keepDir, "docs/assets/custom.svg")));
+
+  // Without flag, only template files are removed; custom.svg and non-empty docs/assets stay
+  const cleanRes = runInitProject({
+    rootDir: keepDir,
+    name: "Keep Assets App",
+  });
+  assert.equal(cleanRes.exitCode, 0, cleanRes.errors.join("\n"));
+  assert.ok(!fs.existsSync(path.join(keepDir, "docs/PROJECT-KIT.md")));
+  assert.ok(!fs.existsSync(path.join(keepDir, "docs/assets/logo.svg")));
+  assert.ok(fs.existsSync(path.join(keepDir, "docs/assets/custom.svg")));
+});
