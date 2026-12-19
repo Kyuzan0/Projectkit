@@ -5,8 +5,8 @@
 
 1. Sebelum inisialisasi, tanyakan proyek tentang apa, siapa penggunanya, fitur utama, batasan, dan kriteria sukses. Gali pilihan tech stack, runtime, database, hosting, serta kebutuhan tes. Jangan ulangi informasi yang sudah diberikan.
 2. Sebelum konfirmasi, diskusikan mode rilis, platform, Docker, target deploy per modul, staging/production, persetujuan, backup, health check, dan rollback. Catat di [DEPLOYMENT.md](docs/DEPLOYMENT.md). Terapkan pilihan melalui kit:init. Jangan mengaktifkan publikasi atau deploy tanpa keputusan pengguna.
-3. Diskusikan pilihan dan konsekuensinya. Rangkum keputusan, struktur folder, perintah, dan dampak reset changelog. Tampilkan pratinjau sesuai [panduan profil](docs/STACK-PROFILES.md). Tunggu persetujuan eksplisit pengguna.
-4. Setelah disetujui jalankan inisialisasi dengan profil dan `--confirm-plan`. Hanya blok pertanyaan ini yang dihapus otomatis dari instruksi. Lengkapi PRD, DESIGN, AGENTS, strategi tes dan STATUS berdasarkan hasil diskusi. Verifikasi sebelum menyerahkan.
+3. Diskusikan pilihan dan konsekuensinya. Jalankan pratinjau dengan `--dry-run` sesuai [panduan profil](docs/STACK-PROFILES.md), lalu rangkum keputusan, struktur folder, perintah, dampak reset changelog, serta daftar pembersihan file bawaan template: **dihapus** (`docs/PROJECT-KIT.md`, `docs/assets/*`, kecuali pengguna meminta `--keep-template-assets`), **direset riwayatnya** (`CHANGELOG.md`, `STATUS.md`), dan **direset ke kerangka bersih** (`README.md`, `README.id.md`, `PRD.md`, `DESIGN.md`, `docs/planning/BACKLOG.md`, `docs/RUNBOOK.md`). Tunggu persetujuan eksplisit pengguna.
+4. Setelah disetujui, jalankan `kit:init` dengan profil dan `--confirm-plan`. Blok pertanyaan ini dihapus otomatis dan dokumen bawaan dibersihkan ke kerangka siap pakai (idempoten). Lengkapi `README.md`, `README.id.md`, `PRD.md`, `DESIGN.md`, `docs/planning/BACKLOG.md`, `docs/RUNBOOK.md`, `docs/TESTING.md`, `AGENTS.md`, dan `STATUS.md` berdasarkan hasil diskusi. Jalankan `npm run verify` dan `npm run kit:check:strict` sebelum menyerahkan.
 <!-- onboarding:end -->
 
 ## Tujuan proyek
@@ -24,7 +24,7 @@ npm run kit:test           # jalankan unit test skrip project kit
 npm run version:print      # tampilkan versi setelah pemeriksaan sinkronisasi
 npm run version:check      # pemeriksaan versi tanpa perubahan file
 npm run version:sync       # sinkronkan versi CHANGELOG.md ke seluruh package.json & lockfile
-npm run kit:init           # diskusi dan inisialisasi proyek baru
+npm run kit:init           # inisialisasi proyek baru & bersihkan boilerplate (--dry-run, --keep-template-assets)
 npm run kit:setup          # buat environment lokal dan aktifkan hook di repo Git
 npm run hooks:install      # aktifkan auto-version setelah clone atau git init
 git commit -m "fix: ringkasan"  # hanya bila pengguna meminta commit, hook membaca -m
