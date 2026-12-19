@@ -1,10 +1,11 @@
 import fs from "node:fs";
-import { delivery, providers } from "./delivery.mjs";
+import { delivery, providers, runners } from "./delivery.mjs";
 import { planStack, profiles } from "./profiles.mjs";
 import path from "node:path";
 import readline from "node:readline/promises";
 import { fileURLToPath } from "node:url";
-import { isReleaseVersion, isValidIsoDate, parseChangelog } from "./sync-version.mjs";
+import { getLocalIsoDate, isReleaseVersion, isValidIsoDate, parseChangelog } from "./sync-version.mjs";
+import { baseline } from "./update-kit.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const defaultRootDir = path.resolve(scriptDir, "..");
@@ -35,14 +36,6 @@ function slugify(name) {
     .replace(/[^a-z0-9._-]+/g, "-")
     .replace(/^-+|-+$/g, "");
   return slug || "my-project";
-}
-
-function getTodayIsoDate() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
 }
 
 function detectIndent(raw) {
@@ -89,7 +82,7 @@ export function runInitProject(options = {}) {
     };
   }
 
-  const date = (options.date ?? getTodayIsoDate()).trim();
+  const date = (options.date ?? getLocalIsoDate()).trim();
   if (!isValidIsoDate(date)) {
     return {
       exitCode: 2,
@@ -143,20 +136,44 @@ export function runInitProject(options = {}) {
     const original = fs.readFileSync(absPath, "utf8");
     let next = original;
 
-    if (relPath === "docs/DEPLOYMENT.md" && plan) {
-      const { release, deploy } = plan.delivery;
-      next = original.replace(/<!-- delivery:start -->[\s\S]*?<!-- delivery:end -->/, [
-        "- Rilis — " + (options.release ?? "off") + " pada " + release.branch,
-        "- Platform — " + release.platforms.join(", "),
-        "- Deploy — " + (deploy.enabled ? deploy.provider + " / " + deploy.environment + (deploy.requireApproval ? " (manual)" : " (otomatis)") : "nonaktif"),
-        "- Rollback — " + (deploy.autoRollback ? "otomatis" : "manual"),
-      ].join("\n"));
-    } else if (relPath === "docs/TECH-STACK.md") {
-      next = plan?.template ?? original;
-    } else if (relPath === "STATUS.md") {
-      next = original.replace(
-        /^# Status — ProjectKit\r?\n<!-- projectkit:initial-status -->[\s\S]*?<!-- \/projectkit:initial-status -->/,
-        () => `# Status — ${name}
+    if (relPath === "kit.config.json") {
+      try {
+        const cfg = JSON.parse(original);
+        cfg.project = cfg.project ?? {};
+        cfg.project.name = name;
+        cfg.project.slug = slug;
+        if (plan) {
+          cfg.project.stack = plan.selected;
+          Object.assign(cfg, plan.delivery);
+        }
+        if (repoUrl) cfg.project.repositoryUrl = repoUrl;
+        next = `${JSON.stringify(cfg, null, detectIndent(original))}\n`;
+      } catch (error) {
+        return {
+          exitCode: 1,
+          logs,
+          errors: [`Gagal memperbarui kit.config.json: ${error.message}`],
+        };
+      }
+    } else {
+      if (relPath === "docs/DEPLOYMENT.md" && plan) {
+        const { release, deploy } = plan.delivery;
+        const summary = [
+          "- Rilis — " + (options.release ?? "off") + " pada " + release.branch,
+          "- Platform — " + release.platforms.join(", "),
+          "- Deploy — " + (deploy.enabled ? deploy.provider + " / " + deploy.environment + (deploy.requireApproval ? " (manual)" : " (otomatis)") : "nonaktif"),
+          "- Rollback — " + (deploy.autoRollback ? "otomatis" : "manual"),
+        ].join("\n");
+        next = original.replace(
+          /<!-- delivery:start -->[\s\S]*?<!-- delivery:end -->/,
+          () => `<!-- delivery:start -->\n${summary}\n<!-- delivery:end -->`,
+        );
+      } else if (relPath === "docs/TECH-STACK.md" && plan?.template) {
+        next = plan.template;
+      } else if (relPath === "STATUS.md") {
+        next = original.replace(
+          /^# Status — ProjectKit\r?\n<!-- projectkit:initial-status -->[\s\S]*?<!-- \/projectkit:initial-status -->/,
+          () => `# Status — ${name}
 
 Diperbarui ${date} · **${plan ? "Berjalan" : "Direncanakan"}**
 
@@ -180,27 +197,9 @@ Belum dijalankan untuk proyek baru.
 ## Langkah berikutnya
 
 Lengkapi PRD dan jalankan \`npm run verify\`.`,
-      );
-    } else if (relPath === "kit.config.json") {
-      try {
-        const cfg = JSON.parse(original);
-        cfg.project = cfg.project ?? {};
-        cfg.project.name = name;
-        cfg.project.slug = slug;
-        if (plan) {
-          cfg.project.stack = plan.selected;
-          Object.assign(cfg, plan.delivery);
-        }
-        if (repoUrl) cfg.project.repositoryUrl = repoUrl;
-        next = `${JSON.stringify(cfg, null, detectIndent(original))}\n`;
-      } catch (error) {
-        return {
-          exitCode: 1,
-          logs,
-          errors: [`Gagal memperbarui kit.config.json: ${error.message}`],
-        };
+        );
       }
-    } else {
+
       for (const [token, value] of replacements.entries()) {
         next = next.split(token).join(value);
       }
@@ -210,14 +209,14 @@ Lengkapi PRD dan jalankan \`npm run verify\`.`,
           .replace(/<!-- onboarding:start -->[\s\S]*?<!-- onboarding:end -->/, () =>
             "Lihat [keputusan teknologi](docs/TECH-STACK.md) dan [strategi tes](docs/TESTING.md).")
           .replace(/^[{]{2}Jelaskan tujuan proyek.*$/m, () => description)
-          .replace("{{app_source_dirs}}: TBD", plan.folders.join(", "));
+          .replace("{{app_source_dirs}}: TBD", () => plan.folders.join(", "));
       }
       if (relPath === "README.md" || relPath === "README.id.md") {
         next = next
-          .replace(/^#\s+ProjectKit\s*$/m, `# ${name}`)
+          .replace(/^#\s+ProjectKit\s*$/m, () => `# ${name}`)
           .replace(
             /<!--\s*project-description:start\s*-->[\s\S]*?<!--\s*project-description:end\s*-->/g,
-            `<!-- project-description:start -->\n${description}\n<!-- project-description:end -->`,
+            () => `<!-- project-description:start -->\n${description}\n<!-- project-description:end -->`,
           )
           .replace(
             /<!--\s*kit-boilerplate-notice:start\s*-->[\s\S]*?<!--\s*kit-boilerplate-notice:end\s*-->\s*/g,
@@ -332,6 +331,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
         const target = path.join(rootDir, file);
         fs.mkdirSync(path.dirname(target), { recursive: true });
         fs.writeFileSync(target, content, { flag: "wx" });
+      }
+    }
+  } else {
+    const baselinePath = path.join(rootDir, ".projectkit-baseline.json");
+    if (!fs.existsSync(baselinePath)) {
+      updatedFiles.push(".projectkit-baseline.json");
+      if (!dryRun) {
+        fs.writeFileSync(baselinePath, baseline(rootDir), { flag: "wx" });
       }
     }
   }
@@ -459,7 +466,11 @@ async function promptMissingOptions(opts) {
     const select = (label, values, fallback) => required(label + " (" + values.join("/") + ")", v => values.includes(v), fallback);
     opts.release ||= await select("GitHub Release", ["off", "manual", "draft", "publish"], "off");
     if (opts.release !== "off") {
-      opts.platforms ||= await ask("Platform artefak (linux,windows,macos)", "linux");
+      opts.platforms ||= await required(
+        "Platform artefak (linux,windows,macos)",
+        value => value.split(",").every(p => Object.hasOwn(runners, p.trim())),
+        "linux",
+      );
       opts.provider ||= await select("Target deploy", providers, "none");
       if (opts.provider !== "none") {
         opts.deploy ||= await select("Deploy", ["manual", "auto", "off"], "manual");

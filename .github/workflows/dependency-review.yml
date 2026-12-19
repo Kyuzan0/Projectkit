@@ -3,8 +3,14 @@ on:
   pull_request:
     paths:
       - '**/package*.json'
+      - '**/bun.lock'
       - '**/composer.*'
       - '**/go.*'
+      - '**/Cargo.toml'
+      - '**/Cargo.lock'
+      - '**/pyproject.toml'
+      - '**/requirements*.txt'
+      - '**/uv.lock'
       - '**/pnpm-lock.yaml'
       - '**/yarn.lock'
       - '.github/workflows/**'

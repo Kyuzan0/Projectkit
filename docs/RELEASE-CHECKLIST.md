@@ -28,7 +28,7 @@ Dokumen ini adalah sumber kanonikal prosedur rilis dan aturan Semantic Versionin
    npm run kit:check:strict
    ```
 
-   Skrip memakai tanggal UTC secara default. Gunakan `--date YYYY-MM-DD` untuk tanggal yang ditentukan dan versi eksplisit seperti `1.2.0-rc.1` untuk kandidat rilis. Untuk mempromosikan prerelease, berikan versi stabil yang dituju secara eksplisit. Target harus lebih tinggi dari entri teratas, termasuk jika entri itu berstatus `[YANKED]`.
+   Skrip memakai tanggal lokal secara default (selaras dengan `kit:init`). Gunakan `--date YYYY-MM-DD` untuk tanggal yang ditentukan dan versi eksplisit seperti `1.2.0-rc.1` untuk kandidat rilis. Untuk mempromosikan prerelease, berikan versi stabil yang dituju secara eksplisit. Target harus lebih tinggi dari entri teratas, termasuk jika entri itu berstatus `[YANKED]`.
 
 3. Tinjau perubahan pada changelog, manifest, lockfile, dan tautan perbandingan. Jalankan pemeriksaan versi tambahan untuk manifest lintas runtime jika ada. Jika sinkronisasi ProjectKit dinonaktifkan, pindahkan catatan ke heading `## [X.Y.Z] - YYYY-MM-DD` dan ikuti prosedur versi stack proyek. [CHANGELOG.md](../CHANGELOG.md)
 
@@ -36,7 +36,7 @@ Jika proses penulisan dihentikan paksa dan file `.projectkit-version.lock` terti
 
 ## Artefak dan publikasi
 
-- [ ] Jika proyek mendistribusikan paket, buat artefak dari versi yang telah diverifikasi dan uji isi paket atau instalasinya. Gunakan direktori output yang konsisten seperti `build/` untuk artefak dan `SHA256SUMS.txt` bila checksum disediakan.
+- [ ] Jika proyek mendistribusikan paket, buat artefak dari versi yang telah diverifikasi dan uji isi paket atau instalasinya. Gunakan direktori output yang konsisten seperti `dist/` (atau `build/`) untuk artefak dan `SHA256SUMS` bila checksum disediakan.
 - [ ] Tentukan pemilik publikasi, pemicu workflow, dan izin minimum. Pisahkan workflow verifikasi PR dari job yang membuat tag atau memublikasikan paket.
 - [ ] Cocokkan tag, catatan rilis, nama artefak, dan metadata paket dengan versi kanonikal saat publikasi.
 - [ ] Jika proyek mengirim telemetri, uji perilaku saat pengiriman dinonaktifkan dan pastikan catatan rilis mencerminkan perubahan pengumpulan data.

@@ -5,10 +5,15 @@ Diperbarui 2026-12-19 · **Selesai**
 
 ## Rencana
 
-Terapkan CI/CD untuk proyek turunan dan uji pada salinan lokal tanpa publikasi.
+Terapkan perbaikan audit internal, penguatan validasi/keamanan, dan peningkatan multi-stack pada ProjectKit.
 
 ## Progres
 
+- [x] Perbaikan workflow GitHub Actions (`secrets: inherit`, deklarasi `DEPLOY_TOKEN`, path changelog dinamis, guard `ROLLBACK_TAG` kosong, dan perluasan `dependency-review.yml`).
+- [x] Pembersihan `CHANGELOG.md`, deteksi tautan `[unreleased]:` duplikat, penyelarasan tanggal lokal di `prepare-release.mjs`, perbaikan `end === -1`, peringatan bump prerelease, dukungan subfolder `package-lock.json`, serta `versionSync.extraManifests`.
+- [x] Pembuatan `kit.config.schema.json`, perluasan `placeholderScanFiles`, penyelarasan `DEFAULT_CONFIG`, pemindaian secret sadar-Git, dan penambahan aturan deteksi secret.
+- [x] Perbaikan `init-project.mjs` (karakter `$` di README, marker `delivery`, validasi `platforms`, baseline tanpa `--stack`) dan penambahan profil `go`, `python`, dan `desktop`.
+- [x] Penguatan `update-kit.mjs` (file baru & rollback atomik), `workspace.mjs`, `pipeline.mjs` (`bundle` idempoten), `auto-version.mjs` (`SKIP_AUTO_RELEASE`, `AUTO_RELEASE_DRY_RUN`, `skipCommitTypes`), dan `commit-message.mjs` (macOS & multi-level shell parent).
 - [x] Kajian workflow Nexora dan ProjectKit selesai. Rekomendasi: pakai versi kanonikal saat push main, verifikasi tag, bangun artefak sebelum publikasi, dan pisahkan deploy berdasarkan target aplikasi.
 - [x] Integrasikan kebijakan rilis, deploy, dan rollback ke kit:init.
 - [x] Tambahkan workflow dan dokumentasi sesuai profil aplikasi. Tes lokal manifest, deploy, rollback dan checksum lulus.
@@ -40,6 +45,7 @@ Workflow baru belum dijalankan di GitHub atau hosting eksternal. Runner lintas O
 
 ## Verifikasi
 
+- `npm run verify` lulus (`check:scripts` 11/11, `kit:test` **30/30** pass, `0` fail, `0` skipped, `kit:check` lulus, `kit:docs` lulus, `kit:ci` lulus).
 - `npm run verify` lulus di root dan dua salinan (24/24). Lima workflow lolos actionlint 1.7.7 dan 14 blok perintah lolos bash -n. `git diff --check` lulus.
 - Salinan ekstensi — inisialisasi noninteraktif, matriks Linux/Windows/macOS, manifest release.json, arsip sumber dan checksum diverifikasi secara lokal. Tidak ada publikasi eksternal atau penulisan ke hosting.
 

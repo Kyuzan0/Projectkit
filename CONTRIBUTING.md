@@ -31,7 +31,13 @@ Jalankan `npm run hooks:install` sekali per clone atau gunakan `npm run kit:setu
 | `git commit -m "feat(api)!: ubah kontrak"` | major |
 | `git commit -m "refactor: migrasi" -m "BREAKING CHANGE: format baru"` | major |
 
-Hook membaca argumen `-m` atau `--message` dari proses Git induk melalui PowerShell dan CIM di Windows atau /proc di Linux. Pesan yang baru ditulis di editor, masukan dari file, dan proses yang tidak dapat dibaca memicu peringatan dan memakai patch. Gunakan `npm run kit:commit -- "feat: ringkasan"` untuk kompatibilitas lintas platform atau atur `AUTO_RELEASE_TYPE` untuk satu commit. Nilai eksplisit `patch`, `minor`, atau `major` diutamakan.
+Hook membaca argumen `-m` atau `--message` dari proses Git induk melalui PowerShell dan CIM di Windows, `/proc` di Linux, atau `ps` di macOS. Pesan yang baru ditulis di editor, masukan dari file, dan proses yang tidak dapat dibaca memicu peringatan dan memakai patch. Gunakan `npm run kit:commit -- "feat: ringkasan"` untuk kompatibilitas lintas platform atau atur `AUTO_RELEASE_TYPE` untuk satu commit. Nilai eksplisit `patch`, `minor`, atau `major` diutamakan.
+
+Kontrol opsional hook:
+
+- `SKIP_AUTO_RELEASE=1`: melewati kenaikan versi dan catatan changelog untuk satu commit.
+- `AUTO_RELEASE_DRY_RUN=1`: menampilkan pratinjau kenaikan versi tanpa menulis atau men-stage file.
+- `versionSync.skipCommitTypes` di `kit.config.json`: daftar tipe Conventional Commit non-breaking (mis. `["docs", "chore", "test", "ci", "style"]`) yang tidak memicu kenaikan versi. Commit `Merge`, `Revert`, `fixup!`, `squash!`, `chore(release):`, dan `release:` otomatis dilewati kecuali `AUTO_RELEASE_TYPE` ditentukan.
 
 Untuk rilis eksplisit ikuti [checklist rilis](docs/RELEASE-CHECKLIST.md) dan stage semua hasilnya. Versi yang sudah lebih tinggi dari HEAD dipertahankan.
 

@@ -101,4 +101,56 @@ test("native message parsing respects boundaries, quotes and message resets", ()
   assert.equal(messageFromArgs(["commit", "--", "-m", "feat: path"]), "");
   assert.equal(messageFromArgs(["commit"]), "");
   assert.equal(messageFromArgs(["log", "-m", "feat: ignored"]), "");
+  assert.equal(messageFromArgs(["-C", "/work/commit", "commit", "-Sm", "feat: signed"]), "feat: signed");
+  assert.equal(messageFromArgs(["commit", "-nm", "fix: no-verify"]), "fix: no-verify");
+});
+
+test("auto-version honors SKIP_AUTO_RELEASE, AUTO_RELEASE_DRY_RUN, and skipCommitTypes", t => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "projectkit-skip-"));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) {
+    if (/^(GIT_|AUTO_RELEASE_|PROJECTKIT_COMMIT_|SKIP_AUTO_)/i.test(key)) delete env[key];
+  }
+  env.GIT_CONFIG_GLOBAL = path.join(cwd, "unused-config");
+  env.GIT_CONFIG_NOSYSTEM = "1";
+  const file = name => path.join(cwd, name);
+  const write = (name, data) => fs.writeFileSync(file(name), data);
+  for (const dir of ["scripts", ".githooks"]) {
+    fs.cpSync(path.resolve(import.meta.dirname, "../..", dir), file(dir), { recursive: true });
+  }
+  write("CHANGELOG.md", "# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-12-19\n");
+  write("package.json", JSON.stringify({ version: "0.1.0" }));
+  write("kit.config.json", JSON.stringify({ versionSync: { skipCommitTypes: ["docs", "chore"] } }));
+  const run = (bin, args, extraEnv = {}) => {
+    const result = spawnSync(bin, args, { cwd, env: { ...env, ...extraEnv }, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr || result.error?.message);
+    return result.stdout.trim();
+  };
+  run("git", ["init", "-q"]);
+  run("git", ["config", "user.name", "Kit Test"]);
+  run("git", ["config", "user.email", "kit@example.test"]);
+  run("git", ["add", "."]);
+  run("git", ["commit", "-qm", "chore: initial"]);
+  run(process.execPath, ["scripts/auto-version.mjs", "--install"]);
+
+  write("README.md", "skip");
+  run("git", ["add", "README.md"]);
+  run(process.execPath, ["scripts/auto-version.mjs", "--hook"], {
+    PROJECTKIT_COMMIT_MESSAGE: "feat: skipped",
+    SKIP_AUTO_RELEASE: "1",
+  });
+  assert.equal(JSON.parse(fs.readFileSync(file("package.json"), "utf8")).version, "0.1.0");
+
+  run(process.execPath, ["scripts/auto-version.mjs", "--hook"], {
+    PROJECTKIT_COMMIT_MESSAGE: "docs: skip type",
+  });
+  assert.equal(JSON.parse(fs.readFileSync(file("package.json"), "utf8")).version, "0.1.0");
+
+  const dryOut = run(process.execPath, ["scripts/auto-version.mjs", "--hook"], {
+    PROJECTKIT_COMMIT_MESSAGE: "feat: dry",
+    AUTO_RELEASE_DRY_RUN: "1",
+  });
+  assert.match(dryOut, /auto-version --dry-run/);
+  assert.equal(JSON.parse(fs.readFileSync(file("package.json"), "utf8")).version, "0.1.0");
 });

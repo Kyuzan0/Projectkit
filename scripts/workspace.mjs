@@ -1,63 +1,108 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseEnv } from "node:util";
+import { stripFencedCodeBlocks } from "./sync-version.mjs";
 
-const read = file => fs.readFileSync(file, "utf8");
-const config = JSON.parse(read("kit.config.json"));
-const scripts = JSON.parse(read("package.json")).scripts;
-const errors = [];
-const mode = process.argv[2];
+const args = process.argv.slice(2);
+const mode = args[0];
+let rootDir = ".";
+if (args[1] === "--root" && args[2]) {
+  rootDir = path.resolve(args[2]);
+} else {
+  rootDir = path.resolve(".");
+}
 if (!["check", "env", "setup"].includes(mode)) throw new Error("Pilih check, env atau setup");
 
+const read = file => fs.readFileSync(path.resolve(rootDir, file), "utf8");
+const errors = [];
+
+let config = {};
+try {
+  config = JSON.parse(read("kit.config.json"));
+} catch (error) {
+  console.error("kit.config.json tidak valid atau tidak ditemukan: " + error.message);
+  process.exit(1);
+}
+
+let scripts = {};
+try {
+  scripts = JSON.parse(read("package.json")).scripts ?? {};
+} catch (error) {
+  console.error("package.json tidak valid atau tidak ditemukan: " + error.message);
+  process.exit(1);
+}
+
+function isSafeRelative(relPath) {
+  const resolved = path.resolve(rootDir, relPath);
+  const rel = path.relative(rootDir, resolved);
+  return !rel.startsWith("..") && !path.isAbsolute(rel);
+}
+
 function checkEnv(file, required) {
-  const example = file + ".example";
-  const template = parseEnv(read(example));
-  const local = mode === "check" || !fs.existsSync(file) ? {} : parseEnv(read(file));
+  const examplePath = path.resolve(rootDir, file + ".example");
+  const localPath = path.resolve(rootDir, file);
+  const template = parseEnv(fs.readFileSync(examplePath, "utf8"));
+  const local = mode === "check" || !fs.existsSync(localPath)
+    ? {}
+    : parseEnv(fs.readFileSync(localPath, "utf8"));
   for (const key of required) {
     if (!/^[A-Za-z_]\w*$/.test(key)) {
       errors.push("Nama variabel tidak valid di kit.config.json");
       continue;
     }
-    if (!Object.hasOwn(template, key)) errors.push(example + " belum mendefinisikan " + key);
+    if (!Object.hasOwn(template, key)) errors.push(file + ".example belum mendefinisikan " + key);
     if (mode !== "check" && !(process.env[key] ?? local[key])?.trim()) {
       errors.push(file + " belum mengisi " + key);
     }
   }
 }
 
-function checkDoc(file) {
-  const body = read(file);
+function checkDoc(filePath) {
+  const body = fs.readFileSync(filePath, "utf8");
+  const relFile = path.relative(rootDir, filePath).split(path.sep).join("/");
   for (const [, command] of body.matchAll(/(?:^\s*|`|&&\s*)npm run (?:--silent +)?([\w:-]+)/gm)) {
-    if (!Object.hasOwn(scripts, command)) errors.push(file + " — skrip tidak tersedia: " + command);
+    if (!Object.hasOwn(scripts, command)) errors.push(relFile + " — skrip tidak tersedia: " + command);
   }
-  const text = body.replace(/```[\s\S]*?```/g, "").replace(/`[^`\n]+`/g, "");
+  const text = stripFencedCodeBlocks(body).replace(/`[^`\n]+`/g, "");
   for (const [, link] of text.matchAll(/\]\(<?([^\s)>]+)>?\)/g)) {
     if (/^(?:[a-z]+:|\/\/|#)/i.test(link)) continue;
     const target = link.split(/[?#]/)[0];
-    const base = target.startsWith("/") ? "." : path.dirname(file);
-    if (!fs.existsSync(path.join(base, target))) errors.push(file + " — tautan lokal rusak: " + target);
+    const base = target.startsWith("/") ? rootDir : path.dirname(filePath);
+    if (!fs.existsSync(path.join(base, target))) errors.push(relFile + " — tautan lokal rusak: " + target);
   }
 }
 
 if (mode === "check") {
   for (const dir of [".", "docs", ".github"]) {
-    if (!fs.existsSync(dir)) continue;
-    for (const entry of fs.readdirSync(dir, { recursive: dir !== ".", withFileTypes: true })) {
-      if (entry.isFile() && entry.name.endsWith(".md") && !entry.parentPath.includes("sprints")) {
-        checkDoc(path.join(entry.parentPath, entry.name));
-      }
+    const absDir = path.resolve(rootDir, dir);
+    if (!fs.existsSync(absDir)) continue;
+    for (const entry of fs.readdirSync(absDir, { recursive: dir !== ".", withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith(".md")) continue;
+      const fullPath = path.join(entry.parentPath, entry.name);
+      const relPosix = path.relative(rootDir, fullPath).split(path.sep).join("/");
+      if (/^docs\/planning\/sprints(\/|$)/.test(relPosix)) continue;
+      checkDoc(fullPath);
     }
   }
 }
-for (const file of [".env", ".dev.vars"]) {
+
+const envFiles = [...new Set([".env", ".dev.vars", ...Object.keys(config.environment ?? {})])];
+for (const file of envFiles) {
+  if (!isSafeRelative(file)) {
+    errors.push("Path environment di luar proyek tidak diizinkan: " + file);
+    continue;
+  }
   const keys = config.environment?.[file] ?? [];
-  if (!keys.length && !fs.existsSync(file + ".example")) continue;
-  if (!fs.existsSync(file + ".example")) {
+  const examplePath = path.resolve(rootDir, file + ".example");
+  const localPath = path.resolve(rootDir, file);
+  if (!keys.length && !fs.existsSync(examplePath)) continue;
+  if (!fs.existsSync(examplePath)) {
     errors.push("Template hilang: " + file + ".example");
     continue;
   }
-  if (mode === "setup" && !fs.lstatSync(file, { throwIfNoEntry: false })) {
-    fs.copyFileSync(file + ".example", file, fs.constants.COPYFILE_EXCL);
+  if (mode === "setup" && !fs.lstatSync(localPath, { throwIfNoEntry: false })) {
+    fs.mkdirSync(path.dirname(localPath), { recursive: true });
+    fs.copyFileSync(examplePath, localPath, fs.constants.COPYFILE_EXCL);
     console.log("Dibuat " + file);
   }
   checkEnv(file, keys);

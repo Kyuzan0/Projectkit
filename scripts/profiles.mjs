@@ -9,6 +9,9 @@ export const profiles = {
   laravel: ["app", "routes", "database/migrations", "tests/Feature"],
   monorepo: ["apps/web", "apps/api", "packages/shared", "tests/e2e"],
   extension: ["extension", "native-host", "tests/integration"],
+  go: ["cmd", "internal", "tests"],
+  python: ["src", "tests"],
+  desktop: ["src", "src-tauri", "tests/e2e"],
   custom: ["tests"],
 };
 

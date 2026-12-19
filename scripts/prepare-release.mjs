@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
   compareSemver,
+  getLocalIsoDate,
   isReleaseVersion,
   isValidIsoDate,
   runSyncVersion,
@@ -27,7 +28,8 @@ function prepareChangelog(changelog, version, date, commitNote) {
   const eol = content.includes("\r\n") ? "\r\n" : "\n";
   const lines = content.split(/\r?\n/);
   const headings = stripFencedCodeBlocks(content).split("\n");
-  const end = headings.findIndex((line, index) => index >= unreleasedLine && /^##\s/.test(line));
+  const nextHeading = headings.findIndex((line, index) => index >= unreleasedLine && /^##\s/.test(line));
+  const end = nextHeading === -1 ? lines.length : nextHeading;
   let notes = lines.slice(unreleasedLine, end).join(eol)
     .replace(/^(?:[ \t]*\r?\n)+|(?:\r?\n[ \t]*)+$/g, "");
   const meaningfulNotes = notes
@@ -37,7 +39,7 @@ function prepareChangelog(changelog, version, date, commitNote) {
   if (meaningfulNotes === "" && commitNote) notes = commitNote;
   else if (meaningfulNotes === "") throw new Error("Isi ## [Unreleased] dengan catatan rilis.");
 
-  lines.splice(unreleasedLine, end - unreleasedLine, "", `## [${version}] - ${date}`, "", notes, "");
+  lines.splice(unreleasedLine, end - unreleasedLine, "", `## [${version}] - ${date}`, "", ...notes.split(/\r?\n/), "");
 
   // Pertahankan format tautan perbandingan yang dihasilkan kit:init.
   const visible = stripFencedCodeBlocks(lines.join(eol)).split("\n");
@@ -55,7 +57,7 @@ function prepareChangelog(changelog, version, date, commitNote) {
 }
 
 export function runPrepareRelease({ target, date, dryRun, rootDir = defaultRootDir, commitNote, beforeWrite, afterWrite }) {
-  const releaseDate = date ?? new Date().toISOString().slice(0, 10);
+  const releaseDate = date ?? getLocalIsoDate();
   if (!bumpParts.includes(target) && !isReleaseVersion(target)) {
     return { exitCode: 2, errors: ["Gunakan patch, minor, major, atau versi SemVer eksplisit."] };
   }
@@ -73,11 +75,17 @@ export function runPrepareRelease({ target, date, dryRun, rootDir = defaultRootD
 
     const highestVersion = changelog.releases[0].version;
     const version = getNextVersion(highestVersion, target);
+    const extraWarnings = [];
+    if (highestVersion.includes("-") && bumpParts.includes(target)) {
+      extraWarnings.push(
+        `Peringatan: menaikkan versi prerelease [${highestVersion}] dengan '${target}' akan melompati versi stabil yang sepadan; gunakan versi SemVer eksplisit bila ingin mempromosikannya.`,
+      );
+    }
     if (compareSemver(version, highestVersion) <= 0) {
       return { exitCode: 1, errors: [`Versi baru harus lebih tinggi dari ${highestVersion}.`] };
     }
 
-    return runSyncVersion({
+    const result = runSyncVersion({
       rootDir,
       mode: "write",
       dryRun,
@@ -88,6 +96,10 @@ export function runPrepareRelease({ target, date, dryRun, rootDir = defaultRootD
         next: prepareChangelog(changelog, version, releaseDate, commitNote),
       },
     });
+    if (extraWarnings.length > 0) {
+      result.warnings = [...(result.warnings ?? []), ...extraWarnings];
+    }
+    return result;
   } catch (error) {
     return { exitCode: 1, errors: [error.message] };
   }

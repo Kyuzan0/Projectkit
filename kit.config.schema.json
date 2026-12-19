@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/org/projectkit/main/kit.config.schema.json",
+  "title": "ProjectKit Configuration",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "branch": { "type": "string", "const": "main" },
+        "autoTag": { "type": "boolean" },
+        "autoRelease": { "type": "boolean" },
+        "draft": { "type": "boolean" },
+        "platforms": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "enum": ["linux", "windows", "macos"] }
+        },
+        "artifactDir": { "type": "string", "pattern": "^[a-zA-Z0-9_-]+$" }
+      }
+    },
+    "deploy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "provider": {
+          "type": "string",
+          "enum": [
+            "none",
+            "cloudflare-pages",
+            "cloudflare-workers",
+            "vercel",
+            "pages",
+            "docker",
+            "vps",
+            "railway",
+            "npm",
+            "monorepo",
+            "custom"
+          ]
+        },
+        "environment": { "type": "string", "enum": ["staging", "production"] },
+        "requireApproval": { "type": "boolean" },
+        "healthCheck": { "type": "boolean" },
+        "autoRollback": { "type": "boolean" }
+      }
+    },
+    "project": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "repositoryUrl": { "type": "string" },
+        "stack": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": { "type": "string", "pattern": "^[A-Za-z_]\\w*$" }
+      }
+    },
+    "validation": {
+      "type": "object",
+      "properties": {
+        "requiredFiles": { "type": "array", "items": { "type": "string" } },
+        "headingRules": {
+          "type": "object",
+          "additionalProperties": { "type": "array", "items": { "type": "string" } }
+        },
+        "placeholderScanFiles": { "type": "array", "items": { "type": "string" } },
+        "criticalPlaceholders": { "type": "array", "items": { "type": "string" } },
+        "secretScan": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "ignoredDirectories": { "type": "array", "items": { "type": "string" } },
+            "ignoredPaths": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "versionSync": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "changelog": { "type": "string" },
+        "syncLockfile": { "type": "boolean" },
+        "requiredManifests": { "type": "array", "items": { "type": "string" } },
+        "extraManifests": { "type": "array", "items": { "type": "string" } },
+        "skipCommitTypes": { "type": "array", "items": { "type": "string" } },
+        "ignoredDirectories": { "type": "array", "items": { "type": "string" } },
+        "ignoredPaths": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

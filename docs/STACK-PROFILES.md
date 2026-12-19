@@ -12,6 +12,9 @@ Gunakan salinan ProjectKit yang bersih. Bahas pengguna, alur utama, data, platfo
 | monorepo | apps/web, apps/api, packages/shared, tests/e2e | Modul terpisah seperti FamilyTree atau Dompetku |
 | extension | extension, native-host, tests/integration | Ekstensi dan aplikasi pendamping seperti Sonara |
 | laravel | app, routes, database/migrations, tests/Feature | Proyek PHP dengan Laravel |
+| go | cmd, internal, tests | CLI atau layanan backend Go |
+| python | src, tests | Layanan, skrip, atau pipeline Python |
+| desktop | src, src-tauri, tests/e2e | Aplikasi desktop Tauri atau Electron |
 | custom | tests | Struktur lain yang disepakati tim |
 
 Gabungkan profil dengan koma untuk menggabungkan direktori di root. Untuk React di dalam monorepo pilih `monorepo` saja dan sebutkan React di `--tech`. Profil menyiapkan direktori dengan .gitkeep dan catatan keputusan. Instalasi framework dan dependency memerlukan persetujuan tersendiri.

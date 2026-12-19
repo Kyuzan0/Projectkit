@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,11 +15,19 @@ const DEFAULT_CONFIG = {
       "PRD.md",
       "DESIGN.md",
       "CHANGELOG.md",
+      "STATUS.md",
       "AGENTS.md",
       "CONTRIBUTING.md",
       "SECURITY.md",
       "LICENSE",
       "docs/RELEASE-CHECKLIST.md",
+      "docs/DEPLOYMENT.md",
+      "docs/VERSIONING.md",
+      ".github/workflows/project-health.yml",
+      ".github/workflows/dependency-review.yml",
+      ".github/workflows/release.yml",
+      ".github/workflows/deploy.yml",
+      ".github/workflows/rollback.yml",
       "docs/adr/README.md",
       "docs/adr/0000-template.md",
       "docs/planning/README.md",
@@ -28,6 +37,14 @@ const DEFAULT_CONFIG = {
       ".github/pull_request_template.md",
     ],
     headingRules: {
+      "STATUS.md": [
+        "^# +Status\\b",
+        "^## +(Rencana|Plan) *$",
+        "^## +(Progres|Progress) *$",
+        "^## +(Kendala|Blockers) *$",
+        "^## +(Verifikasi|Verification) *$",
+        "^## +(Langkah berikutnya|Next steps) *$",
+      ],
       "README.md": ["^#\\s+.+"],
       "README.id.md": ["^#\\s+.+"],
       "PRD.md": [
@@ -56,6 +73,7 @@ const DEFAULT_CONFIG = {
       "docs/RUNBOOK.md": ["^#\\s+"],
     },
     placeholderScanFiles: [
+      "STATUS.md",
       "README.md",
       "README.id.md",
       "PRD.md",
@@ -63,8 +81,12 @@ const DEFAULT_CONFIG = {
       "AGENTS.md",
       "SECURITY.md",
       "LICENSE",
+      "CHANGELOG.md",
+      "docs/TECH-STACK.md",
+      "docs/TESTING.md",
       "docs/planning/BACKLOG.md",
       "docs/RUNBOOK.md",
+      ".github/ISSUE_TEMPLATE/config.yml",
       "kit.config.json",
     ],
     criticalPlaceholders: [
@@ -92,6 +114,16 @@ const DEFAULT_CONFIG = {
 
 const MAX_SCAN_BYTES = 512 * 1024;
 
+const DB_PLACEHOLDER_PASSWORDS = new Set([
+  "password",
+  "pass",
+  "secret",
+  "changeme",
+  "example",
+  "postgres",
+  "user",
+]);
+
 function buildSecretRules() {
   const pemPrefix = "-----BEGIN ";
   const pemSuffix = "PRIVATE KEY-----";
@@ -111,6 +143,40 @@ function buildSecretRules() {
     {
       name: "AWS Access Key ID",
       regex: new RegExp(`\\bAKIA[0-9A-Z]{16}\\b`),
+    },
+    {
+      name: "Google API Key",
+      regex: /\bAIza[0-9A-Za-z_-]{35}\b/,
+    },
+    {
+      name: "OpenAI / Anthropic API Key",
+      regex: /\bsk-(?:proj-|ant-api\d{2}-)?[A-Za-z0-9_-]{24,}\b/,
+    },
+    {
+      name: "Stripe Live Key",
+      regex: /\b(?:sk|rk)_live_[0-9A-Za-z]{24,}\b/,
+    },
+    {
+      name: "Slack Token",
+      regex: /\bxox[baprs]-[0-9A-Za-z-]{10,}\b/,
+    },
+    {
+      name: "npm Access Token",
+      regex: /\bnpm_[A-Za-z0-9]{36}\b/,
+    },
+    {
+      name: "GitLab Token",
+      regex: /\bglpat-[A-Za-z0-9_-]{20,}\b/,
+    },
+    {
+      name: "Database URL with Credentials",
+      regex: /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^:\s/@]+:([^@\s/]{4,})@[^\s/]+/i,
+      accept(match) {
+        const pw = (match[1] ?? "").toLowerCase();
+        if (DB_PLACEHOLDER_PASSWORDS.has(pw)) return false;
+        if (pw.includes("{{") || pw.includes("<") || pw.includes("$")) return false;
+        return true;
+      },
     },
   ];
 }
@@ -133,7 +199,35 @@ function isIgnoredRelativePath(relPosix, ignoredPaths) {
   });
 }
 
-function scanDirectoryForSecrets(rootDir, directory, ignoredDirs, ignoredPaths, findings) {
+function scanFileForSecrets(rootDir, entryPath, relPosix, findings, warnings) {
+  const stat = fs.lstatSync(entryPath, { throwIfNoEntry: false });
+  if (!stat || stat.isSymbolicLink() || !stat.isFile()) return;
+
+  if (stat.size > MAX_SCAN_BYTES) {
+    warnings.push(`Secret scan melewati file >512 KB: ${relPosix}.`);
+    return;
+  }
+
+  const buffer = fs.readFileSync(entryPath);
+  if (buffer.includes(0)) return;
+
+  const lines = buffer.toString("utf8").split(/\r?\n/);
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    for (const rule of SECRET_RULES) {
+      const match = rule.regex.exec(line);
+      if (match && (!rule.accept || rule.accept(match))) {
+        findings.push({
+          file: relPosix,
+          line: i + 1,
+          rule: rule.name,
+        });
+      }
+    }
+  }
+}
+
+function scanDirectoryForSecrets(rootDir, directory, ignoredDirs, ignoredPaths, findings, warnings) {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
     if (entry.isSymbolicLink()) continue;
 
@@ -144,32 +238,47 @@ function scanDirectoryForSecrets(rootDir, directory, ignoredDirs, ignoredPaths, 
 
     if (entry.isDirectory()) {
       if (!ignoredDirs.has(entry.name)) {
-        scanDirectoryForSecrets(rootDir, entryPath, ignoredDirs, ignoredPaths, findings);
+        scanDirectoryForSecrets(rootDir, entryPath, ignoredDirs, ignoredPaths, findings, warnings);
       }
       continue;
     }
 
     if (!entry.isFile()) continue;
+    scanFileForSecrets(rootDir, entryPath, relPosix, findings, warnings);
+  }
+}
 
-    const stat = fs.statSync(entryPath);
-    if (stat.size > MAX_SCAN_BYTES) continue;
+function isSensitiveEnvFile(relPosix) {
+  const base = path.posix.basename(relPosix);
+  if (base === ".env.example" || base === ".dev.vars.example") return false;
+  return /(^|\/)(\.env|\.dev\.vars)(\..+)?$/.test(relPosix);
+}
 
-    const buffer = fs.readFileSync(entryPath);
-    if (buffer.includes(0)) continue;
+function isInIgnoredDirectory(relPosix, ignoredDirs) {
+  const parts = relPosix.split("/");
+  return parts.slice(0, -1).some((part) => ignoredDirs.has(part));
+}
 
-    const lines = buffer.toString("utf8").split(/\r?\n/);
-    for (let i = 0; i < lines.length; i += 1) {
-      const line = lines[i];
-      for (const rule of SECRET_RULES) {
-        if (rule.regex.test(line)) {
-          findings.push({
-            file: relPosix,
-            line: i + 1,
-            rule: rule.name,
-          });
-        }
-      }
-    }
+function validateConfigShape(config, errors) {
+  if (config.version !== undefined && config.version !== 1) {
+    errors.push(`kit.config.json: field "version" harus bernilai 1.`);
+  }
+  const v = config.validation;
+  if (v !== undefined && (typeof v !== "object" || v === null || Array.isArray(v))) {
+    errors.push(`kit.config.json: field "validation" harus berupa objek.`);
+    return;
+  }
+  if (v?.requiredFiles !== undefined && !Array.isArray(v.requiredFiles)) {
+    errors.push(`kit.config.json: validation.requiredFiles harus berupa array.`);
+  }
+  if (v?.placeholderScanFiles !== undefined && !Array.isArray(v.placeholderScanFiles)) {
+    errors.push(`kit.config.json: validation.placeholderScanFiles harus berupa array.`);
+  }
+  if (
+    v?.headingRules !== undefined &&
+    (typeof v.headingRules !== "object" || v.headingRules === null || Array.isArray(v.headingRules))
+  ) {
+    errors.push(`kit.config.json: validation.headingRules harus berupa objek.`);
   }
 }
 
@@ -215,6 +324,7 @@ export function runValidateKit(options = {}) {
     };
   }
 
+  validateConfigShape(config, errors);
   const validation = config.validation;
   const requiredFiles = validation.requiredFiles ?? [];
   const headingRules = validation.headingRules ?? {};
@@ -313,7 +423,42 @@ export function runValidateKit(options = {}) {
     const secretFindings = [];
     const ignoredDirs = new Set(validation.secretScan?.ignoredDirectories ?? []);
     const ignoredPaths = validation.secretScan?.ignoredPaths ?? [];
-    scanDirectoryForSecrets(rootDir, rootDir, ignoredDirs, ignoredPaths, secretFindings);
+    let scannedViaGit = false;
+
+    if (fs.existsSync(path.join(rootDir, ".git"))) {
+      const trackedRes = spawnSync("git", ["ls-files", "--cached", "-z"], {
+        cwd: rootDir,
+        encoding: "utf8",
+      });
+      if (trackedRes.status === 0) {
+        for (const rel of (trackedRes.stdout ?? "").split("\0").filter(Boolean)) {
+          const relPosix = rel.split(path.sep).join("/");
+          if (isSensitiveEnvFile(relPosix)) {
+            errors.push(`File environment sensitif tidak boleh di-track oleh Git: ${relPosix}.`);
+          }
+        }
+      }
+
+      const filesRes = spawnSync(
+        "git",
+        ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+        { cwd: rootDir, encoding: "utf8" },
+      );
+      if (filesRes.status === 0) {
+        scannedViaGit = true;
+        for (const rel of (filesRes.stdout ?? "").split("\0").filter(Boolean)) {
+          const relPosix = rel.split(path.sep).join("/");
+          if (isInIgnoredDirectory(relPosix, ignoredDirs)) continue;
+          if (isIgnoredRelativePath(relPosix, ignoredPaths)) continue;
+          const entryPath = path.join(rootDir, rel);
+          scanFileForSecrets(rootDir, entryPath, relPosix, secretFindings, warnings);
+        }
+      }
+    }
+
+    if (!scannedViaGit) {
+      scanDirectoryForSecrets(rootDir, rootDir, ignoredDirs, ignoredPaths, secretFindings, warnings);
+    }
 
     for (const finding of secretFindings) {
       errors.push(

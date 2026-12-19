@@ -90,6 +90,17 @@ test("initialize and package a Git copy, run local deployment and reject tamperi
   assert.equal(read("events").trim().split(/\r?\n/).join(","), "deploy:api,deploy:web,health,rollback:web,rollback:api,health");
   write(asset, "corrupt");
   assert.throws(() => verifyAsset(file(".kit-release"), "v0.1.0"), /checksum/);
+  // Re-running bundle must be idempotent (no EEXIST on .kit-release)
+  pipeline("bundle");
+  // verifyAsset rejects manifest.built !== true
+  const manifestPath = file(".kit-release/release.json");
+  const manifest = JSON.parse(read(".kit-release/release.json"));
+  fs.writeFileSync(manifestPath, JSON.stringify({ ...manifest, built: false }));
+  assert.throws(() => verifyAsset(file(".kit-release"), "v0.1.0"));
+  // bundle rejects sensitive .env inside dist/
+  write("dist/.env", "SECRET=1\n");
+  assert.throws(() => pipeline("bundle"));
+  fs.unlinkSync(file("dist/.env"));
   env.BUMP = "minor";
   pipeline("bump");
   assert.equal(JSON.parse(read("package.json")).version, "0.2.0");
