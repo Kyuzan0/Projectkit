@@ -154,7 +154,9 @@ Tambahkan pemeriksaan yang relevan ke `verify` dan dokumentasikan prasyaratnya d
 
 ### Serah terima
 
-Mengadaptasi [pembaruan GitHub Projects](https://docs.github.com/en/issues/planning-and-tracking-with-projects/sharing-project-updates), gunakan [STATUS.md](../STATUS.md) untuk kondisi terkini. Contoh progres per tugas — **Terhambat** — tes browser menunggu instalasi Chromium di CI. Tes unit lulus. Berikutnya, perbaiki langkah instalasi dan ulangi tes browser.
+Mengadaptasi [pembaruan GitHub Projects](https://docs.github.com/en/issues/planning-and-tracking-with-projects/sharing-project-updates), gunakan [STATUS.md](../STATUS.md) sebagai papan *handoff* pekerjaan aktif (bukan arsip riwayat) agar sesi yang terputus dapat langsung dilanjutkan. Kelompokkan progres per tugas dengan status `Direncanakan`, `Berjalan`, `Terhambat`, atau `Selesai` (sertakan label versi seperti `Selesai · v0.1.3`). Contoh: **Terhambat** — tes browser menunggu instalasi Chromium di CI. Tes unit lulus. Berikutnya, perbaiki langkah instalasi dan ulangi tes browser.
+
+Pertahankan tugas `Selesai` selama siklus/versi tempat ia dikerjakan masih berlangsung, lalu hapus saat masuk ke versi rilis berikutnya atau memulai siklus kerja baru setelah jejak permanennya tercatat di [CHANGELOG.md](../CHANGELOG.md), [DESIGN.md](../DESIGN.md)/`docs/adr/`, [RUNBOOK.md](RUNBOOK.md), [TESTING.md](TESTING.md), atau [backlog](planning/BACKLOG.md). Tugas yang masih aktif atau lintas versi tidak boleh dihapus. Skrip (`auto-version.mjs` dan `release:prepare`) sengaja tidak memangkas `STATUS.md` secara otomatis agar tidak menghapus konteks paralel atau kendala yang masih relevan.
 
 Saat pertama menjalankan `kit:init`, blok bertanda `projectkit:initial-status` diganti dengan rencana awal proyek. Jalankan sebelum mencatat pekerjaan baru. Setelah itu status dipertahankan. Validasi memeriksa struktur, sedangkan peninjau memastikan isi sesuai hasil aktual.
 

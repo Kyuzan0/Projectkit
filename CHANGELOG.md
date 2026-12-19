@@ -8,11 +8,21 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-19
+
+### Changed
+
+- Pembaruan proyek (patch).
+
 ## [0.1.4] - 2026-12-19
 
 ### Added
 
 - Menambahkan panduan adopsi ProjectKit untuk proyek yang sudah berjalan di [docs/PROJECT-KIT.md](docs/PROJECT-KIT.md) serta rujukan ringkas pada blok onboarding [AGENTS.md](AGENTS.md).
+
+### Changed
+
+- Menetapkan [STATUS.md](STATUS.md) sebagai papan *handoff* pekerjaan aktif dengan aturan pembersihan tugas `Selesai` saat masuk versi/siklus berikutnya setelah *graduation check* (Opsi C), memperbarui [AGENTS.md](AGENTS.md), [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md), [docs/PROJECT-KIT.md](docs/PROJECT-KIT.md), serta merampingkan [STATUS.md](STATUS.md) dan template awalnya di [scripts/init-project.mjs](scripts/init-project.mjs).
 
 ## [0.1.3] - 2026-12-18
 
@@ -72,7 +82,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan ve
 
 [unreleased]: {{REPO_URL}}/compare/v0.1.0...HEAD
 [0.1.0]: {{REPO_URL}}/releases/tag/v0.1.0
-[unreleased]: {{REPO_URL}}/compare/v0.1.4...HEAD
+[unreleased]: {{REPO_URL}}/compare/v0.1.5...HEAD
+[0.1.5]: {{REPO_URL}}/compare/v0.1.4...v0.1.5
 [0.1.4]: {{REPO_URL}}/compare/v0.1.3...v0.1.4
 [0.1.3]: {{REPO_URL}}/compare/v0.1.2...v0.1.3
 [0.1.2]: {{REPO_URL}}/compare/v0.1.1...v0.1.2

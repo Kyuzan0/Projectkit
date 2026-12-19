@@ -158,7 +158,7 @@ export function runInitProject(options = {}) {
         /^# Status — ProjectKit\r?\n<!-- projectkit:initial-status -->[\s\S]*?<!-- \/projectkit:initial-status -->/,
         () => `# Status — ${name}
 
-Diperbarui ${date} · **${plan ? "Berjalan" : "Direncanakan"}**
+Diperbarui ${date} · Versi berjalan \`v${version}\` · **${plan ? "Berjalan" : "Direncanakan"}**
 
 ## Rencana
 
@@ -166,6 +166,7 @@ Tentukan ruang lingkup dan kriteria penerimaan di [PRD.md](PRD.md).
 
 ## Progres
 
+### [${plan ? "Berjalan" : "Direncanakan"}] Inisialisasi awal proyek
 ${plan ? "- [x] Profil disetujui dan struktur awal dibuat untuk " + plan.selected.join(", ") + ".\n" : ""}- [ ] Pilih prioritas pertama.
 - [ ] Dokumentasikan stack dan perintah kerja di [AGENTS.md](AGENTS.md).
 
@@ -179,7 +180,7 @@ Belum dijalankan untuk proyek baru.
 
 ## Langkah berikutnya
 
-Lengkapi PRD dan jalankan \`npm run verify\`.`,
+- Lengkapi PRD dan jalankan \`npm run verify\`.`,
       );
     } else if (relPath === "kit.config.json") {
       try {

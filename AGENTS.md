@@ -69,9 +69,10 @@ Baca hanya dokumen yang relevan dengan tugas; jangan memuat seluruh repositori t
 
 ### Selalu (Always)
 
-- Selalu perbarui [STATUS.md](STATUS.md) saat membuat atau mengubah rencana, mencapai tahap penting, menemukan atau mengatasi kendala, dan sebelum menyerahkan hasil. Cantumkan tanggal, tujuan, progres per tugas, sisa pekerjaan, dan langkah berikutnya. Pertahankan tugas lain yang masih aktif.
-- Gunakan status `Direncanakan`, `Berjalan`, `Terhambat`, atau `Selesai` per tugas. Jika ada masalah, segera beri tahu pengguna dan catat dampak, upaya yang sudah dicoba, serta tindakan atau keputusan yang diperlukan tanpa data sensitif.
-- Catat perintah verifikasi dan hasil aktual, termasuk pemeriksaan yang belum dijalankan beserta alasannya. Tandai selesai hanya setelah kriteria penerimaan dan Definition of Done terpenuhi. Tautkan backlog atau issue bila tersedia.
+- Selalu perbarui [STATUS.md](STATUS.md) sebagai papan *handoff* pekerjaan aktif (bukan arsip riwayat) saat membuat atau mengubah rencana, mencapai tahap penting, menemukan atau mengatasi kendala, dan sebelum menyerahkan hasil. Kelompokkan per tugas dengan status `Direncanakan`, `Berjalan`, `Terhambat`, atau `Selesai` (sertakan versi, mis. `Selesai · vX.Y.Z`), beserta sisa pekerjaan dan titik lanjut bila sesi terputus. Pertahankan tugas lain yang masih aktif atau lintas versi.
+- Pertahankan tugas `Selesai` selama siklus/versi berjalan agar bukti verifikasi tetap tersedia saat review PR. Hapus tugas `Selesai` dan log verifikasi lama hanya saat masuk ke versi rilis berikutnya atau memulai siklus kerja baru setelah review/merge (bukan otomatis di setiap commit auto-version), dan hanya setelah jejak permanennya tercatat di sumber kanonikal ([CHANGELOG.md](CHANGELOG.md), [DESIGN.md](DESIGN.md)/`docs/adr/`, [docs/RUNBOOK.md](docs/RUNBOOK.md), [docs/TESTING.md](docs/TESTING.md), atau backlog/issue).
+- Jika ada masalah, segera beri tahu pengguna dan catat dampak, upaya yang sudah dicoba, serta tindakan atau keputusan yang diperlukan tanpa data sensitif.
+- Pada `## Verifikasi`, catat hanya perintah dan hasil verifikasi terbaru untuk tugas aktif dan baseline versi berjalan (bila tidak ada tugas aktif, sisakan ringkasan 1–3 baris baseline terakhir), termasuk pemeriksaan yang belum dijalankan beserta alasannya. Tandai selesai hanya setelah kriteria penerimaan dan Definition of Done terpenuhi. Tautkan backlog atau issue bila tersedia.
 
 - Ikuti pola kode yang sudah ada sebelum menambah abstraksi atau dependency baru; buat perubahan sekecil mungkin yang tetap mudah diuji.
 - Perbarui tes untuk perilaku yang berubah (termasuk uji negatif/kegagalan untuk perubahan akses atau keamanan) dan jalankan `npm run verify` serta pemeriksaan platform yang relevan sebelum selesai.
