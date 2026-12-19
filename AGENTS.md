@@ -7,6 +7,7 @@
 2. Sebelum konfirmasi, diskusikan mode rilis, platform, Docker, target deploy per modul, staging/production, persetujuan, backup, health check, dan rollback. Catat di [DEPLOYMENT.md](docs/DEPLOYMENT.md). Terapkan pilihan melalui kit:init. Jangan mengaktifkan publikasi atau deploy tanpa keputusan pengguna.
 3. Diskusikan pilihan dan konsekuensinya. Rangkum keputusan, struktur folder, perintah, dan dampak reset changelog. Tampilkan pratinjau sesuai [panduan profil](docs/STACK-PROFILES.md). Tunggu persetujuan eksplisit pengguna.
 4. Setelah disetujui jalankan inisialisasi dengan profil dan `--confirm-plan`. Hanya blok pertanyaan ini yang dihapus otomatis dari instruksi. Lengkapi PRD, DESIGN, AGENTS, strategi tes dan STATUS berdasarkan hasil diskusi. Verifikasi sebelum menyerahkan.
+5. Jika mengadopsi kit ke proyek yang sudah berjalan, ikuti [panduan adopsi proyek eksisting](docs/PROJECT-KIT.md): buat branch terpisah, gabungkan file bawaan (`package.json`, `README`, `CHANGELOG`) tanpa menimpa, pertahankan riwayat dengan `--no-reset-changelog`, dan cek konflik hook sebelum menjalankan `kit:setup` atau `hooks:install`.
 <!-- onboarding:end -->
 
 ## Tujuan proyek

@@ -9,6 +9,7 @@ Terapkan CI/CD untuk proyek turunan dan uji pada salinan lokal tanpa publikasi.
 
 ## Progres
 
+- [x] Tambahkan panduan adopsi ProjectKit pada proyek eksisting di [docs/PROJECT-KIT.md](docs/PROJECT-KIT.md), rujukan ringkas pada blok onboarding [AGENTS.md](AGENTS.md), serta pembaruan peta dokumen di [README.id.md](README.id.md) dan [README.md](README.md).
 - [x] Kajian workflow Nexora dan ProjectKit selesai. Rekomendasi: pakai versi kanonikal saat push main, verifikasi tag, bangun artefak sebelum publikasi, dan pisahkan deploy berdasarkan target aplikasi.
 - [x] Integrasikan kebijakan rilis, deploy, dan rollback ke kit:init.
 - [x] Tambahkan workflow dan dokumentasi sesuai profil aplikasi. Tes lokal manifest, deploy, rollback dan checksum lulus.
@@ -40,6 +41,7 @@ Workflow baru belum dijalankan di GitHub atau hosting eksternal. Runner lintas O
 
 ## Verifikasi
 
+- Panduan adopsi eksisting — `npm run kit:docs` dan `npm run verify` dijalankan setelah pembaruan dokumentasi (lihat hasil terbaru di laporan sesi).
 - `npm run verify` lulus di root dan dua salinan (24/24). Lima workflow lolos actionlint 1.7.7 dan 14 blok perintah lolos bash -n. `git diff --check` lulus.
 - Salinan ekstensi — inisialisasi noninteraktif, matriks Linux/Windows/macOS, manifest release.json, arsip sumber dan checksum diverifikasi secara lokal. Tidak ada publikasi eksternal atau penulisan ke hosting.
 
