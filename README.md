@@ -65,7 +65,7 @@ See [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) for Semantic Versioni
 | [SECURITY.md](SECURITY.md) | Vulnerability reporting policy and security baseline |
 | [LICENSE](LICENSE) | Project license terms |
 | [kit.config.json](kit.config.json) | Configuration for document validation, secret scanning, and version syncing |
-| [docs/PROJECT-KIT.md](docs/PROJECT-KIT.md) | Boilerplate bootstrap and cross-stack adaptation guide |
+| [docs/PROJECT-KIT.md](docs/PROJECT-KIT.md) | Boilerplate bootstrap, existing-project adoption, and cross-stack adaptation guide |
 | [docs/adr/README.md](docs/adr/README.md) | ADR index and [0000-template.md](docs/adr/0000-template.md) for Architecture Decision Records |
 | [docs/planning/README.md](docs/planning/README.md) | Optional Product Backlog ([BACKLOG.md](docs/planning/BACKLOG.md)) & Sprint Backlog ([sprints/00-template.md](docs/planning/sprints/00-template.md)) workflow |
 | [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) | Pre-, during-, and post-release checklist (canonical release & SemVer workflow) |

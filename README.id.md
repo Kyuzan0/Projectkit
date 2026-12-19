@@ -65,7 +65,7 @@ Lihat [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) untuk aturan Semant
 | [SECURITY.md](SECURITY.md) | Kebijakan pelaporan kerentanan dan baseline keamanan |
 | [LICENSE](LICENSE) | Ketentuan lisensi proyek |
 | [kit.config.json](kit.config.json) | Konfigurasi validasi dokumen, secret scan, dan sinkronisasi versi |
-| [docs/PROJECT-KIT.md](docs/PROJECT-KIT.md) | Panduan bootstrap boilerplate dan adaptasi lintas stack |
+| [docs/PROJECT-KIT.md](docs/PROJECT-KIT.md) | Panduan bootstrap proyek baru, adopsi proyek eksisting, dan adaptasi lintas stack |
 | [docs/adr/README.md](docs/adr/README.md) | Indeks ADR dan [0000-template.md](docs/adr/0000-template.md) untuk rekaman keputusan arsitektur |
 | [docs/planning/README.md](docs/planning/README.md) | Alur kerja Product Backlog ([BACKLOG.md](docs/planning/BACKLOG.md)) & Sprint Backlog ([sprints/00-template.md](docs/planning/sprints/00-template.md)) opsional |
 | [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) | Checklist sebelum, saat, dan setelah rilis (kanon alur rilis & SemVer) |

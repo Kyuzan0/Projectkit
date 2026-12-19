@@ -31,6 +31,7 @@ Dokumen ini adalah sumber kanonikal prosedur rilis dan aturan Semantic Versionin
    Skrip memakai tanggal lokal secara default (selaras dengan `kit:init`). Gunakan `--date YYYY-MM-DD` untuk tanggal yang ditentukan dan versi eksplisit seperti `1.2.0-rc.1` untuk kandidat rilis. Untuk mempromosikan prerelease, berikan versi stabil yang dituju secara eksplisit. Target harus lebih tinggi dari entri teratas, termasuk jika entri itu berstatus `[YANKED]`.
 
 3. Tinjau perubahan pada changelog, manifest, lockfile, dan tautan perbandingan. Jalankan pemeriksaan versi tambahan untuk manifest lintas runtime jika ada. Jika sinkronisasi ProjectKit dinonaktifkan, pindahkan catatan ke heading `## [X.Y.Z] - YYYY-MM-DD` dan ikuti prosedur versi stack proyek. [CHANGELOG.md](../CHANGELOG.md)
+4. Bersihkan tugas `Selesai` dari versi sebelumnya pada [STATUS.md](../STATUS.md) setelah memastikan perubahan, keputusan arsitektur, pelajaran operasional, dan tindak lanjut yang ditunda sudah tercatat di sumber kanonikalnya (`CHANGELOG.md`, `DESIGN.md`/`docs/adr/`, `RUNBOOK.md`, `TESTING.md`, atau backlog/issue). Pertahankan tugas yang masih aktif atau lintas versi.
 
 Jika proses penulisan dihentikan paksa dan file `.projectkit-version.lock` tertinggal, pastikan proses sudah berhenti. Periksa diff serta cadangan `original` di direktori sementara `.projectkit-version-*`. Setelah memulihkan file yang perlu dikembalikan, hapus lock yang tertinggal dan jalankan `npm run version:check`.
 
